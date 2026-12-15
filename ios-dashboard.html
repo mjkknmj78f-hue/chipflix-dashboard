@@ -246,6 +246,7 @@ var forecastMsgId = -1;
 var refreshTimer = null;
 var refreshRetries = 0;
 var MAX_REFRESH_RETRIES = 10;
+var keepaliveTimer = null;
 
 // BMS / energy entity IDs
 var BMS_PACK_COUNT = 6;
@@ -273,13 +274,16 @@ var SKIP = { zone:1, persistent_notification:1, update:1, automation:1, script:1
 
 // Weather + waste + grid entities — shown in dedicated sections, excluded from generic lists
 var WEATHER_EID = 'weather.forecast_home';
-var WASTE_EIDS  = ['sensor.next_collection','sensor.general_waste','sensor.recycling','sensor.garden_waste'];
-var GRID_EIDS   = {
-  today:     'sensor.eon_next_meter_22j0530076_eon_next_electricity_today_22j0530076',
-  yesterday: 'sensor.eon_next_meter_22j0530076_eon_next_electricity_yesterday_22j0530076',
-  total:     'sensor.eon_next_meter_22j0530076_eon_next_electricity_meter_22j0530076',
-  period:    'sensor.eon_next_meter_22j0530076_eon_next_electricity_period_22j0530076'
+var WASTE_EIDS  = ['sensor.next_collection','sensor.general_waste','sensor.packaging','sensor.glass'];
+var POWER = {
+  now:      'sensor.power_price_now',
+  avg:      'sensor.power_price_average_today',
+  cheapest: 'sensor.power_price_cheapest_hour_today',
+  hourly:   'sensor.power_price_hourly_today',
+  tomorrow: 'sensor.power_price_hourly_tomorrow'
 };
+// Left over from a previous home, or only meaningful on the device itself
+var HIDE = /^(device_tracker\.lawrences_ipad|sensor\.lawrences_ipad_|sensor\.(power_price|bms_|eon_next|22j0530076))/;
 var WEATHER_ICONS = {
   'sunny':'☀️','clear-night':'🌙','partlycloudy':'⛅','cloudy':'☁️',
   'rainy':'🌧️','pouring':'🌧️','snowy':'❄️','snowy-rainy':'🌨️',
@@ -288,9 +292,8 @@ var WEATHER_ICONS = {
 };
 var BIN_ICONS = {
   'general':'🗑️','general waste':'🗑️','non-recyclable':'🗑️',
-  'recycling':'♻️','recycl':'♻️',
-  'garden':'🌿','garden waste':'🌿',
-  'food':'🍃'
+  'packaging':'♻️',
+  'glass':'🍾'
 };
 var DEDICATED_SKIP = {};
 (function() {
@@ -313,8 +316,6 @@ var DEDICATED_SKIP = {};
   DEDICATED_SKIP['sun.sun'] = 1;
   DEDICATED_SKIP['zone.home'] = 1;
   for (var w = 0; w < WASTE_EIDS.length; w++) DEDICATED_SKIP[WASTE_EIDS[w]] = 1;
-  var gkeys = Object.keys(GRID_EIDS);
-  for (var g = 0; g < gkeys.length; g++) DEDICATED_SKIP[GRID_EIDS[gkeys[g]]] = 1;
 }());
 
 var ICONS = {
@@ -437,6 +438,7 @@ function connect() {
       ws.send(JSON.stringify({ type: 'auth', access_token: accessToken }));
     } else if (msg.type === 'auth_ok') {
       setStatus(''); setBadge(true);
+      startKeepalive();
       ws.send(JSON.stringify({ id: 1, type: 'get_states' }));
       ws.send(JSON.stringify({ id: 2, type: 'subscribe_events', event_type: 'state_changed' }));
       forecastMsgId = 3; msgId = 4;
@@ -470,19 +472,30 @@ function connect() {
       render();
     }
   };
-  ws.onclose = function() { setBadge(false); setStatus('Reconnecting in 5s…'); setTimeout(connect, 5000); };
+  ws.onclose = function() { stopKeepalive(); setBadge(false); setStatus('Reconnecting in 5s…'); setTimeout(connect, 5000); };
   ws.onerror = function() { ws.close(); };
+}
+
+function startKeepalive() {
+  stopKeepalive();
+  keepaliveTimer = setInterval(function() {
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ id: msgId++, type: 'ping' }));
+    }
+  }, 20000);
+}
+
+function stopKeepalive() {
+  if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
 }
 
 /* ── Render ────────────────────────────── */
 function render() {
   var html = '';
 
-  // ── Energy section ──────────────────────
-  html += '<div class="section">';
-  html += '<div class="section-title">⚡ Battery Bank</div>';
-  html += renderEnergy();
-  html += '</div>';
+  // ── Battery bank, on top while it is reporting ──
+  var live = bmsLive();
+  if (live) html += batterySection(renderEnergy());
 
   // ── Weather ─────────────────────────────
   html += renderWeather();
@@ -490,15 +503,17 @@ function render() {
   // ── Bin collections ─────────────────────
   html += renderWaste();
 
-  // ── Grid usage ──────────────────────────
-  html += renderGrid();
+  // ── Power prices ────────────────────────
+  html += renderPower();
+
+  if (!live) html += batterySection('<div class="energy-card" style="color:#8e8e93;font-size:13px">Not reporting. Readings come back by themselves once the battery monitor is connected.</div>');
 
   // ── Bucket remaining entities ───────────
   var byDomain = {}, sensors = [], persons = [];
   var ids = Object.keys(states).sort();
   for (var i = 0; i < ids.length; i++) {
     var id = ids[i];
-    if (DEDICATED_SKIP[id]) continue;
+    if (DEDICATED_SKIP[id] || HIDE.test(id)) continue;
     var entity = states[id];
     var domain = id.split('.')[0];
     if (SKIP[domain]) continue;
@@ -768,36 +783,57 @@ function renderWeather() {
   return h;
 }
 
-function renderGrid() {
-  var todayE     = states[GRID_EIDS.today];
-  var yesterdayE = states[GRID_EIDS.yesterday];
-  var totalE     = states[GRID_EIDS.total];
-  var periodE    = states[GRID_EIDS.period];
-  if (!totalE) return '';
+function batterySection(body) {
+  return '<div class="section"><div class="section-title">⚡ Battery Bank</div>' + body + '</div>';
+}
 
-  var h = '<div class="section"><div class="section-title">🔌 Grid Usage (EON Next)</div>';
-  h += '<div class="energy-card"><div class="energy-stats" style="gap:8px">';
-
-  function gridStat(label, eid, icon) {
-    if (!states[eid]) return '';
-    var v = states[eid].state;
-    var good = v !== 'unavailable' && v !== 'unknown';
-    var unit = (states[eid].attributes && states[eid].attributes.unit_of_measurement) || 'kWh';
-    return '<div class="energy-stat" style="-webkit-flex:1 1 calc(50% - 8px);flex:1 1 calc(50% - 8px);-webkit-flex-direction:column;flex-direction:column;align-items:flex-start;padding:10px 12px">' +
-      '<div style="font-size:11px;color:#8e8e93;margin-bottom:4px">' + icon + ' ' + label + '</div>' +
-      '<div class="energy-stat-val" style="font-size:18px">' + (good ? escHtml(v) + ' <span style=\"font-size:11px;font-weight:400\">' + unit + '</span>' : '<span style=\"color:#48484a\">—</span>') + '</div>' +
-      '</div>';
+// The broker keeps the last battery message forever, so old readings look current.
+// Count the bank as live only if a reading changed in the last 2 hours, ignoring the
+// replay of that old message in the first 2 minutes after Home Assistant starts.
+function bmsLive() {
+  var ids = Object.keys(states), started = Infinity, latest = 0, i, t;
+  for (i = 0; i < ids.length; i++) {
+    t = new Date(states[ids[i]].last_changed).getTime();
+    if (t < started) started = t;
   }
+  var watch = [BMS.voltage, BMS.current, BMS.power, BMS.soc, BMS.remainAh];
+  for (i = 0; i < watch.length; i++) {
+    if (!states[watch[i]] || val(watch[i]) === '—') continue;
+    t = new Date(states[watch[i]].last_changed).getTime();
+    if (t > latest) latest = t;
+  }
+  return latest > started + 120000 && Date.now() - latest < 7200000;
+}
 
-  h += gridStat('Today',     GRID_EIDS.today,     '📅');
-  h += gridStat('Yesterday', GRID_EIDS.yesterday, '📆');
-  h += gridStat('This period', GRID_EIDS.period,  '🗓');
-  h += gridStat('Total meter', GRID_EIDS.total,   '🔢');
+function priceBars(eid, label, markHour) {
+  var raw = val(eid);
+  if (raw === '—' || raw === '') return '';
+  var p = raw.split(','), n = [], max = 1, i;
+  for (i = 0; i < p.length; i++) { n.push(parseFloat(p[i]) || 0); if (n[i] > max) max = n[i]; }
+  var sorted = n.slice().sort(function(a, b) { return a - b; });
+  var cheap = sorted[Math.floor(n.length / 4)], dear = sorted[Math.floor(n.length * 3 / 4)];
+  var h = '<div style="font-size:11px;color:#8e8e93;margin-top:12px">' + label + '</div>';
+  h += '<div style="display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:64px;margin-top:6px">';
+  for (i = 0; i < n.length; i++) {
+    var col = n[i] <= cheap ? '#30d158' : n[i] >= dear ? '#ff9f0a' : '#636366';
+    h += '<div style="-webkit-flex:1 1 0;flex:1 1 0;margin:0 1px;border-radius:2px 2px 0 0;height:' +
+      Math.max(3, Math.round(Math.max(0, n[i]) / max * 60)) + 'px;background:' + (i === markHour ? '#fff' : col) + '"></div>';
+  }
+  h += '</div><div style="display:-webkit-flex;display:flex;font-size:10px;color:#8e8e93;margin-top:3px">';
+  for (i = 0; i < 24; i += 6) h += '<div style="-webkit-flex:1 1 0;flex:1 1 0">' + (i < 10 ? '0' : '') + i + ':00</div>';
+  return h + '</div>';
+}
 
-  h += '</div>';
-  h += '<div style="font-size:11px;color:#48484a;margin-top:8px">Smart meter · updates daily</div>';
-  h += '</div></div>';
-  return h;
+function renderPower() {
+  if (val(POWER.now) === '—') return '';
+  var h = '<div class="section"><div class="section-title">🔌 Electricity Price</div><div class="energy-card">';
+  h += '<div class="energy-header"><div><div class="energy-soc">' + escHtml(val(POWER.now)) + '<span style="font-size:18px"> c/kWh</span></div>';
+  h += '<div style="font-size:11px;color:#8e8e93;margin-top:4px">Market price now, before VAT and grid fees</div></div>';
+  h += '<div class="energy-flow"><div class="energy-flow-val charging">' + escHtml(val(POWER.cheapest)) + '</div><div class="energy-flow-label">Cheapest hour today</div></div></div>';
+  h += '<div class="energy-stats">' + stat('📊', 'Average today ' + val(POWER.avg) + ' c') + '</div>';
+  h += priceBars(POWER.hourly, 'Today (white = now, green = cheap, orange = dear)', new Date().getHours());
+  h += priceBars(POWER.tomorrow, 'Tomorrow', -1);
+  return h + '</div></div>';
 }
 
 function renderWaste() {
@@ -835,6 +871,7 @@ function renderWaste() {
     h += '</div>';
   }
 
+  h += '<div style="font-size:11px;color:#8e8e93">Out by the road before 7:00. 2027 dates are projected until the council calendar is out.</div>';
   h += '</div>';
   return h;
 }

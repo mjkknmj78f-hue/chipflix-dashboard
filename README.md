@@ -17,7 +17,7 @@ Two nginx reverse proxies on chipflix.local that sniff the User-Agent and route 
 
 ## Files
 
-- **`ios-dashboard.html`** — self-contained vanilla JS dashboard (no framework, ES5-safe). Connects to HA WebSocket, shows battery bank (6-pack BMS), weather with 7-day forecast + sun hours, bin collections, grid usage, lights, switches, climate, media, people.
+- **`ios-dashboard.html`** — self-contained vanilla JS dashboard (no framework, ES5-safe). Connects to HA WebSocket, shows battery bank (6-pack BMS), weather with 7-day forecast + sun hours, bin collections, electricity prices, lights, switches, climate, media, people.
 - **`nginx/homer-proxy.conf`** — UA-based routing for Homer (port 80)
 - **`nginx/ha-proxy.conf`** — UA-based routing for HA (port 8123), WebSocket proxy to :18123
 
@@ -32,8 +32,8 @@ Two nginx reverse proxies on chipflix.local that sniff the User-Agent and route 
 
 - BMS battery bank: SOC bar, charge/discharge watts, voltage, temp, 6 individual pack bars
 - Weather: current conditions, location, sun hours estimate, 7-day forecast strip
-- Bin collections: Next Collection, General Waste, Recycling, Garden (highlights if due ≤1 day)
-- Grid usage: EON Next smart meter (today, yesterday, period, total)
+- Bin collections: next collection, general waste, packaging, glass (highlights if due ≤1 day)
+- Electricity price: day-ahead market price now, cheapest hour, hourly bars for today and tomorrow
 - Lights, switches, climate, media players, covers, locks, alarm, scenes — tap to toggle
 - Sensors collapsed (expandable)
 - Login: HA username/password → stores refresh token in localStorage

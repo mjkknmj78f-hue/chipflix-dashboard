@@ -548,6 +548,7 @@ function draw() {
   put('s-meters', metersCard());
   put('s-bank', bankCard());
   drawOthers();
+  showDueMeters();
 }
 function head(pic, en, cn, right) {
   return '<div class="row head">' + pic + '<div class="grow"><b>' + en + '</b><span class="cn">' + cn + '</span></div>' + (right || '') + '</div>';
@@ -653,15 +654,52 @@ function weeklyUse(rows) {
   return out;
 }
 function nice(n) { return n >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10); }
+var READ_EVERY = 7;  // days
+// Days until the next reading: 0 is today, negative is late, null when never read
+function daysLeft(m) {
+  var rows = readings(m);
+  return rows.length ? READ_EVERY - (todayNumber() - dayNumber(rows[rows.length - 1][0])) : null;
+}
+function readingDue() {
+  for (var m in METERS) { var n = daysLeft(m); if (n !== null && n <= 0) return true; }
+  return false;
+}
+function dueText(n) {
+  if (n === null) return '';
+  if (n < 0) return 'Reading ' + (n === -1 ? '1 day' : -n + ' days') + ' late';
+  if (n === 0) return 'Reading due today';
+  var d = new Date(); d.setDate(d.getDate() + n);
+  return 'Next reading ' + (n === 1 ? 'tomorrow' : 'in ' + n + ' days') + ', ' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
+}
+
+// On reading day the page moves to the meters and returns there two minutes after the
+// last touch. Once everything is read it goes back to the top.
+var lastTouch = 0, atMeters = false;
+function touched() { lastTouch = Date.now(); }
+document.addEventListener('touchstart', touched, true);
+document.addEventListener('mousedown', touched, true);
+window.addEventListener('wheel', touched);
+function showDueMeters() {
+  if (padMeter) return;
+  if (!readingDue()) {
+    if (atMeters) { atMeters = false; window.scrollTo(0, 0); }
+    return;
+  }
+  if (Date.now() - lastTouch < 120000) return;
+  atMeters = true;
+  var box = document.getElementById('s-meters');
+  window.scrollTo(0, Math.max(0, box.getBoundingClientRect().top + window.pageYOffset));
+}
+
 function metersCard() {
   if (!states[METER_EID]) return '';
   var h = '', due = 0;
   for (var m in METERS) {
     var t = METERS[m], rows = readings(m), use = weeklyUse(rows), last = rows[rows.length - 1];
-    var age = last ? todayNumber() - dayNumber(last[0]) : null, late = age === null || age >= 7;
+    var left = daysLeft(m), late = left === null || left <= 0;
     if (late) due++;
-    h += '<div class="tile meter" onclick="openPad(\'' + m + '\')"><div class="row">' + ICON[m] + '<div class="grow">' + t.en + '<br><span class="cn">' + t.cn + '</span></div>' +
-      (late ? tag(last ? 'Read me!' : 'Start', C.bad) : '') + '</div>';
+    h += '<div class="tile meter"' + (last && late ? ' style="background:' + C.gold + '"' : '') + ' onclick="openPad(\'' + m + '\')"><div class="row">' + ICON[m] + '<div class="grow">' + t.en + '<br><span class="cn">' + t.cn + '</span></div>' +
+      tag(!last ? 'Start' : late ? 'Read me!' : left === 1 ? '1 day' : left + ' days', late ? C.bad : C.green) + '</div>';
     if (use.length) {
       var now = use[use.length - 1], before = use.length > 1 ? use[use.length - 2] : null, shown = use.slice(-8), max = 0.001, i;
       h += '<div class="use">' + nice(now) + ' <span style="font-size:15px">' + t.unit + ' a week</span></div><div class="soft" style="font-size:13px">';
@@ -674,7 +712,7 @@ function metersCard() {
     } else {
       h += '<div class="soft" style="font-size:14px;margin-top:8px">' + (last ? 'Next reading shows your use' : 'Tap to add first reading') + '</div>';
     }
-    h += '<div class="soft" style="font-size:12px;margin-top:6px">' + (last ? 'Meter ' + last[1] + ', ' + shortDate(last[0]) : '&nbsp;') + '</div></div>';
+    h += '<div class="soft" style="font-size:12px;margin-top:6px">' + (last ? 'Meter ' + last[1] + ', ' + shortDate(last[0]) : '&nbsp;') + '</div>' + (last ? '<div style="font-size:13px;margin-top:3px">' + dueText(left) + '</div>' : '') + '</div>';
   }
   return '<div class="card">' + head(ICON.meters, 'Our meters', '錶數', due ? '' : tag('All read ♥', C.green)) + '<div class="tiles">' + h + '</div></div>';
 }

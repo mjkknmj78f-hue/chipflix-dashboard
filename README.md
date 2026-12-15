@@ -42,3 +42,9 @@ Two nginx reverse proxies on chipflix.local that sniff the User-Agent and route 
 
 - Solar panel output (needs MPPT/inverter sensor added to HA via MQTT or Modbus)
 - Lovelace dashboard view option
+
+## Meters and battery cells
+
+- `homeassistant/meters.yaml` and `meters.py`: weekly gas, water and electricity readings typed in on the dashboard, stored in `/config/meters.json`. Load the YAML as a Home Assistant package.
+- `homeassistant/bms_cells.yaml`: one sensor per battery pack with single-cell voltages, balancing and estimated internal resistance, published by the battery tablet app (version 1.1 or later). Also a package.
+- The page uses the egg-family style of the ChipFlix homepage. It must stay ES5, without CSS variables, flex `gap` or grid, because iOS 12 and Android 4.3 tablets run it.

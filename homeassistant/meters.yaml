@@ -1,0 +1,32 @@
+# Home Assistant package: weekly gas, water and electricity meter readings.
+shell_command:
+  meter_reading: "python3 /config/meters.py {{ arguments }}"
+
+script:
+  meter_reading:
+    alias: Meter reading
+    mode: queued
+    fields:
+      action: {description: "add or undo", required: true}
+      meter: {description: "electricity, gas or water", required: true}
+      value: {description: "The number on the meter (for add)"}
+    sequence:
+      - action: shell_command.meter_reading
+        data:
+          arguments: >-
+            {{ action }} {{ meter }}{% if action == 'add' %} {{ value }} {{ now().date() }}{% endif %}
+        response_variable: result
+      - action: homeassistant.update_entity
+        data:
+          entity_id: sensor.meter_readings
+      - stop: Done
+        response_variable: result
+
+command_line:
+  - sensor:
+      name: Meter Readings
+      unique_id: meter_readings
+      command: "python3 /config/meters.py show"
+      scan_interval: 3600
+      value_template: "{{ value_json.count }}"
+      json_attributes: [electricity, gas, water]

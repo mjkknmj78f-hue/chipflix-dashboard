@@ -1,0 +1,46 @@
+# Home Assistant package: one sensor per battery pack with its single cells.
+# State is the gap between the highest and lowest cell.
+mqtt:
+  sensor:
+    - name: "BMS Pack 1 Cells"
+      unique_id: "bms_pack_1_cells"
+      state_topic: "daly_bms/pack_1/cells"
+      value_template: "{{ value_json.gap }}"
+      json_attributes_topic: "daly_bms/pack_1/cells"
+      unit_of_measurement: "mV"
+      state_class: measurement
+    - name: "BMS Pack 2 Cells"
+      unique_id: "bms_pack_2_cells"
+      state_topic: "daly_bms/pack_2/cells"
+      value_template: "{{ value_json.gap }}"
+      json_attributes_topic: "daly_bms/pack_2/cells"
+      unit_of_measurement: "mV"
+      state_class: measurement
+    - name: "BMS Pack 3 Cells"
+      unique_id: "bms_pack_3_cells"
+      state_topic: "daly_bms/pack_3/cells"
+      value_template: "{{ value_json.gap }}"
+      json_attributes_topic: "daly_bms/pack_3/cells"
+      unit_of_measurement: "mV"
+      state_class: measurement
+    - name: "BMS Pack 4 Cells"
+      unique_id: "bms_pack_4_cells"
+      state_topic: "daly_bms/pack_4/cells"
+      value_template: "{{ value_json.gap }}"
+      json_attributes_topic: "daly_bms/pack_4/cells"
+      unit_of_measurement: "mV"
+      state_class: measurement
+    - name: "BMS Pack 5 Cells"
+      unique_id: "bms_pack_5_cells"
+      state_topic: "daly_bms/pack_5/cells"
+      value_template: "{{ value_json.gap }}"
+      json_attributes_topic: "daly_bms/pack_5/cells"
+      unit_of_measurement: "mV"
+      state_class: measurement
+    - name: "BMS Pack 6 Cells"
+      unique_id: "bms_pack_6_cells"
+      state_topic: "daly_bms/pack_6/cells"
+      value_template: "{{ value_json.gap }}"
+      json_attributes_topic: "daly_bms/pack_6/cells"
+      unit_of_measurement: "mV"
+      state_class: measurement

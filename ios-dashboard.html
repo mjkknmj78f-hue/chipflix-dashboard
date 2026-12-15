@@ -3,234 +3,200 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Home Assistant</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Home</title>
+  <!-- Egg family look, shared with the ChipFlix homepage. Old tablets run this page:
+       ES5 only, no CSS variables, no flex gap, no grid, -webkit- prefixes kept. -->
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #111; color: #fff; font-family: -apple-system, Helvetica, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background: #FCE85B; color: #2E2A50; line-height: 1.3;
+      font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "PingFang HK", Nunito, sans-serif;
+      font-weight: 700; -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none; user-select: none;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .cn { font-size: 12px; opacity: .65; }
+    .soft { color: #6E6A8C; }
+    .row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+    .grow { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+    svg { display: block; overflow: visible; }
+
+    .egg  { fill: #FFFDF4; stroke: #2E2A50; stroke-width: 2.6; stroke-linejoin: round; }
+    .ln   { fill: none; stroke: #2E2A50; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .cr   { fill: #FFFDF4; }
+    .nv   { fill: #2E2A50; }
+    .cheek { fill: #FF9DB0; }
+
+    @-webkit-keyframes bob { 0%,100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-5px); } }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .bob { -webkit-animation: bob 2.8s ease-in-out infinite; animation: bob 2.8s ease-in-out infinite; }
 
     /* Login */
-    #login-screen {
-      max-width: 360px; margin: 60px auto; padding: 24px;
-      background: #1c1c1e; border-radius: 14px;
-    }
-    #login-screen h2 { font-size: 20px; margin-bottom: 6px; }
-    #login-screen p { color: #8e8e93; font-size: 13px; line-height: 1.5; margin-bottom: 16px; }
+    #login-screen { max-width: 380px; margin: 60px auto; text-align: center; }
+    #login-screen svg { width: 110px; height: 110px; margin: 0 auto 10px; }
+    #login-screen h2 { font-size: 26px; }
+    #login-screen p { font-size: 14px; margin: 4px 0 18px; }
     #login-screen input {
-      width: 100%; padding: 10px 12px; background: #2c2c2e;
-      border: 1px solid #3a3a3c; border-radius: 8px;
-      color: #fff; font-size: 15px; margin-bottom: 10px; display: block;
+      width: 100%; padding: 12px 14px; margin-bottom: 12px; display: block; font: inherit; font-size: 16px;
+      background: #fff; color: #2E2A50; border: 2.5px solid #2E2A50; border-radius: 16px; -webkit-appearance: none;
+      -webkit-user-select: text; user-select: text;
     }
-    #login-screen button {
-      width: 100%; padding: 12px; background: #0a84ff;
-      color: #fff; border: none; border-radius: 10px; font-size: 16px; cursor: pointer;
-    }
-    #login-error { color: #ff453a; font-size: 13px; margin-top: 10px; display: none; }
+    #login-error { color: #B3213F; font-size: 14px; margin-top: 14px; display: none; }
 
-    /* Dashboard layout */
-    #dashboard { display: none; }
-    #topbar {
-      display: -webkit-flex; display: flex;
-      -webkit-align-items: center; align-items: center;
-      -webkit-justify-content: space-between; justify-content: space-between;
-      padding: 12px 14px 8px;
-      border-bottom: 1px solid #2c2c2e;
+    /* Frame */
+    #dashboard { display: none; max-width: 1160px; margin: 0 auto; padding: 16px 18px 40px; }
+    #mark { width: 64px; height: 64px; margin-right: 13px; -webkit-flex: none; flex: none; }
+    h1 { font-size: 34px; line-height: 1.05; }
+    #today { font-size: 14px; color: #6E6A8C; margin-top: 3px; }
+    #clock { font-size: 34px; margin-right: 14px; }
+    #conn-badge { width: 14px; height: 14px; border-radius: 99px; border: 2.5px solid #2E2A50; background: #8FD3A0; margin-right: 12px; }
+    #conn-badge.err { background: #FF6F8B; }
+    .btn {
+      background: #FFFDF4; color: #2E2A50; border: 2.5px solid #2E2A50; border-radius: 99px;
+      box-shadow: 0 4px 0 #2E2A50; min-height: 44px; padding: 8px 18px; font-size: 15px;
     }
-    #topbar h1 { font-size: 17px; font-weight: 600; }
-    #conn-badge { font-size: 12px; }
-    #conn-badge.ok  { color: #30d158; }
-    #conn-badge.err { color: #ff453a; }
-    #content { padding: 12px 14px 40px; }
+    .btn:active { -webkit-transform: translateY(3px); transform: translateY(3px); box-shadow: 0 1px 0 #2E2A50; }
+    .btn[disabled] { opacity: .5; }
+    .round { width: 44px; padding: 0; font-size: 18px; }
 
-    /* Section */
-    .section { margin-bottom: 18px; }
-    .section-title {
-      font-size: 11px; font-weight: 700; letter-spacing: 0.6px;
-      color: #8e8e93; text-transform: uppercase; margin-bottom: 8px;
-    }
-
-    /* ── Energy Card ────────────────── */
-    .energy-card {
-      background: #1c1c1e; border-radius: 14px; padding: 14px;
-    }
-    .energy-header {
-      display: -webkit-flex; display: flex;
-      -webkit-align-items: center; align-items: center;
-      -webkit-justify-content: space-between; justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .energy-soc {
-      font-size: 36px; font-weight: 700; line-height: 1;
-    }
-    .energy-soc.high   { color: #30d158; }
-    .energy-soc.mid    { color: #ffd60a; }
-    .energy-soc.low    { color: #ff453a; }
-
-    .energy-flow {
-      text-align: right;
-    }
-    .energy-flow-val {
-      font-size: 18px; font-weight: 600;
-    }
-    .energy-flow-val.charging    { color: #30d158; }
-    .energy-flow-val.discharging { color: #ff9f0a; }
-    .energy-flow-val.idle        { color: #8e8e93; }
-    .energy-flow-label { font-size: 11px; color: #8e8e93; margin-top: 2px; }
-
-    /* SOC bar */
-    .soc-bar-track {
-      height: 8px; background: #3a3a3c; border-radius: 4px;
-      margin-bottom: 10px; overflow: hidden;
-    }
-    .soc-bar-fill {
-      height: 100%; border-radius: 4px;
-      -webkit-transition: width 0.5s; transition: width 0.5s;
-    }
-    .soc-bar-fill.high   { background: #30d158; }
-    .soc-bar-fill.mid    { background: #ffd60a; }
-    .soc-bar-fill.low    { background: #ff453a; }
-
-    /* Energy stats row */
-    .energy-stats {
-      display: -webkit-flex; display: flex;
-      -webkit-flex-wrap: wrap; flex-wrap: wrap;
-      gap: 6px; margin-bottom: 12px;
-    }
-    .energy-stat {
-      background: #2c2c2e; border-radius: 8px; padding: 6px 10px;
-      font-size: 12px; color: #ebebf5;
-      display: -webkit-flex; display: flex;
-      -webkit-align-items: center; align-items: center; gap: 4px;
-    }
-    .energy-stat-val { font-weight: 600; }
-
-    /* Pack bars */
-    .pack-grid {
-      display: -webkit-flex; display: flex;
-      -webkit-flex-wrap: wrap; flex-wrap: wrap;
-      gap: 6px;
-    }
-    .pack-item {
-      -webkit-flex: 1 1 calc(33% - 6px); flex: 1 1 calc(33% - 6px);
-      background: #2c2c2e; border-radius: 8px; padding: 8px;
-      min-width: 80px;
-    }
-    .pack-label { font-size: 10px; color: #8e8e93; margin-bottom: 4px; }
-    .pack-soc-val { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-    .pack-bar-track {
-      height: 4px; background: #48484a; border-radius: 2px; overflow: hidden;
-    }
-    .pack-bar-fill {
-      height: 100%; border-radius: 2px;
-    }
-    .pack-bar-fill.high   { background: #30d158; }
-    .pack-bar-fill.mid    { background: #ffd60a; }
-    .pack-bar-fill.low    { background: #ff453a; }
-    .pack-temp { font-size: 10px; color: #8e8e93; margin-top: 3px; }
-
-    /* General cards */
-    .cards {
-      display: -webkit-flex; display: flex;
-      -webkit-flex-wrap: wrap; flex-wrap: wrap;
-      gap: 8px;
-    }
     .card {
-      -webkit-flex: 1 1 130px; flex: 1 1 130px;
-      max-width: 180px; min-width: 110px;
-      background: #1c1c1e; border-radius: 12px; padding: 12px;
-      cursor: pointer; -webkit-tap-highlight-color: transparent;
-      border: 1px solid transparent;
+      position: relative; background: #FFFDF4; color: #2E2A50; border: 2.5px solid #2E2A50;
+      border-radius: 24px; box-shadow: 0 5px 0 #2E2A50; padding: 14px 16px 16px; margin-top: 18px;
     }
-    .card.on { background: #1a3055; border-color: #0a84ff44; }
-    .card.dim { opacity: 0.4; }
-    .card-icon  { font-size: 20px; margin-bottom: 6px; }
-    .card-name  { font-size: 11px; color: #8e8e93; word-break: break-word; }
-    .card-state { font-size: 15px; font-weight: 600; margin-top: 4px; }
-    .card-detail { font-size: 11px; color: #8e8e93; margin-top: 2px; }
+    .cols { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -8px; }
+    .col { -webkit-flex: 1 1 340px; flex: 1 1 340px; display: -webkit-flex; display: flex; padding: 0 8px; min-width: 0; }
+    .col .card { width: 100%; }
+    .head { margin-bottom: 12px; }
+    .head svg { width: 50px; height: 50px; margin-right: 11px; -webkit-flex: none; flex: none; }
+    .head b { display: block; font-size: 18px; line-height: 1.15; }
+    .tag { border: 2px solid #2E2A50; border-radius: 99px; padding: 4px 11px; font-size: 13px; white-space: nowrap; }
+    .note { font-size: 12px; color: #6E6A8C; margin-top: 10px; }
 
-    /* Sensor rows */
-    .sensor-row {
-      display: -webkit-flex; display: flex;
-      -webkit-align-items: center; align-items: center;
-      -webkit-justify-content: space-between; justify-content: space-between;
-      padding: 9px 12px; background: #1c1c1e; border-radius: 10px;
-      margin-bottom: 6px;
+    /* Weather */
+    #hero { height: 214px; overflow: hidden; padding: 0; }
+    #hero .scene { position: absolute; left: 14px; top: 0; width: 354px; height: 209px; }
+    #hero .now { position: absolute; right: 26px; top: 20px; text-align: right; }
+    #hero .temp { font-size: 76px; line-height: 1; }
+    #hero .cond { font-size: 21px; text-transform: capitalize; margin-top: 2px; }
+    #hero .facts { font-size: 14px; margin-top: 9px; }
+    #hero .facts span { margin-left: 14px; white-space: nowrap; }
+    #hero .place { position: absolute; left: 20px; bottom: 8px; font-size: 15px; font-family: -apple-system, Helvetica, sans-serif; }
+    #days { padding: 13px 8px 12px; }
+    .day { text-align: center; font-size: 13px; }
+    .day .circle {
+      width: 60px; height: 60px; margin: 5px auto 6px; border: 2.5px solid #2E2A50; border-radius: 99px;
+      box-shadow: 0 4px 0 #2E2A50; padding: 8px;
     }
-    .sensor-left { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 8px; }
-    .sensor-icon { font-size: 15px; width: 22px; text-align: center; }
-    .sensor-name { font-size: 13px; }
-    .sensor-val  { font-size: 13px; font-weight: 600; }
+    .day .hi { font-size: 17px; }
+    .day .wet { font-size: 12px; color: #2B6CA3; min-height: 16px; }
 
-    /* Forecast strip */
-    .forecast-strip {
-      display: -webkit-flex; display: flex;
-      gap: 5px; margin-top: 12px;
-    }
-    .forecast-day {
-      -webkit-flex: 1 1 0; flex: 1 1 0;
-      background: #2c2c2e; border-radius: 10px;
-      padding: 8px 4px; text-align: center;
-      min-width: 0;
-    }
-    .forecast-dow   { font-size: 10px; color: #8e8e93; margin-bottom: 3px; white-space: nowrap; overflow: hidden; }
-    .forecast-icon  { font-size: 18px; margin-bottom: 3px; }
-    .forecast-hi    { font-size: 12px; font-weight: 700; }
-    .forecast-lo    { font-size: 11px; color: #8e8e93; }
-    .forecast-sun   { font-size: 10px; color: #ffd60a; margin-top: 2px; }
-    .forecast-rain  { font-size: 10px; color: #64d2ff; margin-top: 1px; }
+    /* Bins */
+    .bin { border: 2.5px solid #2E2A50; border-radius: 18px; padding: 7px 12px 7px 8px; margin-top: 9px; }
+    .bin svg { width: 46px; height: 46px; margin-right: 10px; -webkit-flex: none; flex: none; }
+    .bin .when { text-align: right; font-size: 17px; }
 
-    /* Weather current row */
-    .weather-main {
-      display: -webkit-flex; display: flex;
-      -webkit-align-items: center; align-items: center;
-      -webkit-justify-content: space-between; justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .weather-left { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 10px; }
-    .weather-cond-icon { font-size: 42px; line-height: 1; }
-    .weather-cond-name { font-size: 13px; color: #ebebf5; text-transform: capitalize; margin-top: 3px; }
-    .weather-temp-big  { font-size: 42px; font-weight: 700; line-height: 1; text-align: right; }
-    .weather-location  { font-size: 11px; color: #8e8e93; margin-bottom: 8px; }
+    /* Prices */
+    .big { font-size: 40px; line-height: 1; }
+    .bars { display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; height: 62px; margin-top: 5px; }
+    .bars div { -webkit-flex: 1 1 0; flex: 1 1 0; margin: 0 1px; border: 1.5px solid #2E2A50; border-bottom-width: 2.5px; border-radius: 5px 5px 0 0; }
+    .hours { display: -webkit-flex; display: flex; font-size: 11px; color: #6E6A8C; margin-top: 2px; }
+    .hours div { -webkit-flex: 1 1 0; flex: 1 1 0; }
+    .key { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #2E2A50; border-radius: 4px; margin: 0 4px 0 10px; vertical-align: -1px; }
 
-    #sensors-toggle {
-      width: 100%; padding: 9px 12px; background: #1c1c1e;
-      color: #8e8e93; border: none; border-radius: 10px;
-      font-size: 13px; cursor: pointer; text-align: left; margin-bottom: 6px;
+    /* Tiles: meters and packs */
+    .tiles { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -5px; }
+    .tile {
+      border: 2.5px solid #2E2A50; border-radius: 20px; box-shadow: 0 4px 0 #2E2A50; background: #FFFDF4;
+      margin: 5px 5px 8px; padding: 10px 12px; text-align: left; cursor: pointer;
     }
-    #sensors-section { display: none; }
+    .tile:active { -webkit-transform: translateY(3px); transform: translateY(3px); box-shadow: 0 1px 0 #2E2A50; }
+    .meter { -webkit-flex: 1 1 200px; flex: 1 1 200px; }
+    .meter svg { width: 52px; height: 52px; margin-right: 9px; -webkit-flex: none; flex: none; }
+    .meter .use { font-size: 25px; line-height: 1.1; margin-top: 8px; }
+    .meter .bars { height: 34px; }
+    .pack { -webkit-flex: 1 1 104px; flex: 1 1 104px; text-align: center; padding: 8px 4px 9px; }
+    .pack svg { width: 66px; height: 78px; margin: 0 auto 3px; }
+    .pack .v { font-size: 20px; line-height: 1.15; }
+    .pack.open { background: #FFDD8C; }
+    .old svg { opacity: .5; }
 
-    .person-chip {
-      display: -webkit-inline-flex; display: inline-flex;
-      -webkit-align-items: center; align-items: center;
-      gap: 6px; padding: 7px 12px;
-      background: #1c1c1e; border-radius: 20px;
-      font-size: 13px; margin: 0 6px 6px 0;
-    }
-    .person-chip.home { background: #1a3055; }
+    /* Opened pack */
+    #detail { border: 2.5px solid #2E2A50; border-radius: 20px; background: #FFF6CF; padding: 13px 14px; margin-top: 6px; }
+    .fact { display: inline-block; background: #FFFDF4; border: 2px solid #2E2A50; border-radius: 13px; padding: 5px 11px; margin: 0 7px 8px 0; font-size: 16px; }
+    .fact small { display: block; font-size: 11px; color: #6E6A8C; }
+    .cells { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 4px -3px 0; }
+    .cell { width: 76px; margin: 3px; text-align: center; background: #FFFDF4; border: 2px solid #2E2A50; border-radius: 13px; padding: 5px 2px; font-size: 15px; }
+    .cell small { display: block; font-size: 11px; color: #6E6A8C; }
 
-    #status { position: fixed; bottom: 8px; right: 10px; font-size: 11px; color: #48484a; }
+    /* People and devices */
+    .chip { display: inline-block; background: #FFFDF4; color: #2E2A50; border: 2.5px solid #2E2A50; border-radius: 99px; padding: 7px 15px; margin: 18px 8px 0 0; font-size: 14px; }
+    .dev { width: 108px; text-align: center; margin: 4px; background: none; border: 0; font-size: 13px; }
+    .dev .circle { width: 64px; height: 64px; line-height: 56px; margin: 0 auto 8px; font-size: 28px; border: 3px solid #2E2A50; border-radius: 99px; box-shadow: 0 5px 0 #2E2A50; background: #FFFDF4; }
+    .dev.on .circle { background: #FFDD8C; }
+    .srow { padding: 8px 2px; border-top: 1.5px solid #E4DFCB; font-size: 13px; }
+
+    /* Meter keypad */
+    #pad { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(46,42,80,.55); z-index: 9; overflow: auto; }
+    #pad .card { width: 350px; margin: 30px auto; text-align: center; }
+    #pad svg { width: 72px; height: 72px; margin: 0 auto 2px; }
+    #pad-title { font-size: 20px; }
+    #pad-num { height: 56px; line-height: 50px; font-size: 32px; background: #fff; border: 2.5px solid #2E2A50; border-radius: 16px; margin: 10px 0; overflow: hidden; }
+    #pad-msg { min-height: 19px; font-size: 14px; color: #B3213F; }
+    #keys { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 4px -4px; }
+    #keys button { width: 96px; height: 52px; margin: 4px; padding: 0; font-size: 23px; border-radius: 18px; }
+
+    #status { position: fixed; bottom: 8px; right: 12px; font-size: 12px; }
+    body.dark { background: #211E3C; color: #F3F0FF; }
+    body.dark #today { color: #A9A4CE; }
+    body.dark .card, body.dark .btn, body.dark .chip, body.dark .tile { box-shadow: 0 5px 0 #0F0D20; }
   </style>
 </head>
 <body>
 
 <div id="login-screen">
-  <h2>Home Assistant</h2>
-  <p>Sign in with your HA username and password.</p>
+  <div id="login-egg"></div>
+  <h2>Who goes there?</h2>
+  <p>Home Assistant username and password</p>
   <input id="ha-user" type="text" placeholder="Username" autocomplete="username" autocorrect="off" autocapitalize="none">
   <input id="ha-pass" type="password" placeholder="Password" autocomplete="current-password">
-  <button onclick="doLogin()">Sign In</button>
+  <button class="btn" onclick="doLogin()">Come in ♥</button>
   <div id="login-error">Incorrect username or password.</div>
 </div>
 
 <div id="dashboard">
-  <div id="topbar">
-    <h1>&#127968; Home Assistant</h1>
-    <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px">
-      <span id="conn-badge" class="ok">&#9679; Connected</span>
-      <button onclick="doLogout()" style="background:none;border:none;color:#48484a;font-size:12px;cursor:pointer;padding:2px 0">Logout</button>
-    </div>
+  <div class="row">
+    <div id="mark"></div>
+    <div class="grow"><h1>Home</h1><div id="today"></div></div>
+    <div id="clock"></div>
+    <div id="conn-badge"></div>
+    <button class="btn round" id="theme" onclick="toggleTheme()" aria-label="Day or night">☾</button>
   </div>
-  <div id="content"></div>
+  <div class="card" id="hero"></div>
+  <div class="card row" id="days"></div>
+  <div class="cols"><div class="col" id="s-bins"></div><div class="col" id="s-price"></div></div>
+  <div id="s-meters"></div>
+  <div id="s-bank"></div>
+  <div id="s-people"></div>
+  <div id="s-devices"></div>
+  <div style="text-align:center;margin-top:26px;font-size:13px">Home sweet home <span style="color:#FF6F8B">♥</span> 溫馨小窩
+    <button onclick="doLogout()" style="background:none;border:0;opacity:.6;padding:8px 12px">Log out</button></div>
 </div>
+
+<div id="pad"><div class="card">
+  <div id="pad-egg"></div>
+  <div id="pad-title"></div>
+  <div class="soft" id="pad-last" style="font-size:13px"></div>
+  <div id="pad-num"></div>
+  <div id="pad-msg"></div>
+  <div id="keys"></div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn grow" onclick="closePad()">Cancel</button><span style="width:10px"></span>
+    <button class="btn grow" id="pad-save" onclick="saveReading()" style="background:#BFE3C6">Save</button>
+  </div>
+  <button id="pad-undo" onclick="undoReading()" style="background:none;border:0;margin-top:14px;font-size:13px;text-decoration:underline"></button>
+</div></div>
 
 <div id="status"></div>
 
@@ -283,18 +249,7 @@ var POWER = {
   tomorrow: 'sensor.power_price_hourly_tomorrow'
 };
 // Left over from a previous home, or only meaningful on the device itself
-var HIDE = /^(device_tracker\.lawrences_ipad|sensor\.lawrences_ipad_|sensor\.(power_price|bms_|eon_next|22j0530076))/;
-var WEATHER_ICONS = {
-  'sunny':'☀️','clear-night':'🌙','partlycloudy':'⛅','cloudy':'☁️',
-  'rainy':'🌧️','pouring':'🌧️','snowy':'❄️','snowy-rainy':'🌨️',
-  'lightning':'⛈️','lightning-rainy':'⛈️','windy':'🌬️',
-  'windy-variant':'🌬️','fog':'🌫️','hail':'🌨️','exceptional':'🌡️'
-};
-var BIN_ICONS = {
-  'general':'🗑️','general waste':'🗑️','non-recyclable':'🗑️',
-  'packaging':'♻️',
-  'glass':'🍾'
-};
+var HIDE = /^(device_tracker\.lawrences_ipad|sensor\.lawrences_ipad_|sensor\.(power_price|bms_|eon_next|22j0530076|meter_readings))/;
 var DEDICATED_SKIP = {};
 (function() {
   // BMS / energy
@@ -323,11 +278,6 @@ var ICONS = {
   fan:'💨', lock:'🔒', input_boolean:'🔘', alarm_control_panel:'🚨',
   vacuum:'🤖', scene:'🎨', sensor:'📡', binary_sensor:'🔔',
   person:'👤', device_tracker:'📍'
-};
-var DOMAIN_LABELS = {
-  light:'Lights', switch:'Switches', climate:'Climate', media_player:'Media',
-  cover:'Covers & Blinds', fan:'Fans', lock:'Locks', input_boolean:'Toggles',
-  alarm_control_panel:'Alarm', vacuum:'Vacuums', scene:'Scenes'
 };
 var TOGGLEABLE = { light:1, switch:1, input_boolean:1, fan:1, cover:1, lock:1 };
 
@@ -454,6 +404,8 @@ function connect() {
         forecast = msg.result.response[WEATHER_EID].forecast || [];
         render();
       } catch(e) {}
+    } else if (msg.type === 'result' && msg.id === padMsgId) {
+      readingSaved(msg);
     } else if (msg.type === 'result' && msg.id === 1 && msg.result) {
       var list = msg.result;
       for (var i = 0; i < list.length; i++) states[list[i].entity_id] = list[i];
@@ -489,320 +441,171 @@ function stopKeepalive() {
   if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
 }
 
-/* ── Render ────────────────────────────── */
-function render() {
-  var html = '';
-
-  // ── Battery bank, on top while it is reporting ──
-  var live = bmsLive();
-  if (live) html += batterySection(renderEnergy());
-
-  // ── Weather ─────────────────────────────
-  html += renderWeather();
-
-  // ── Bin collections ─────────────────────
-  html += renderWaste();
-
-  // ── Power prices ────────────────────────
-  html += renderPower();
-
-  if (!live) html += batterySection('<div class="energy-card" style="color:#8e8e93;font-size:13px">Not reporting. Readings come back by themselves once the battery monitor is connected.</div>');
-
-  // ── Bucket remaining entities ───────────
-  var byDomain = {}, sensors = [], persons = [];
-  var ids = Object.keys(states).sort();
-  for (var i = 0; i < ids.length; i++) {
-    var id = ids[i];
-    if (DEDICATED_SKIP[id] || HIDE.test(id)) continue;
-    var entity = states[id];
-    var domain = id.split('.')[0];
-    if (SKIP[domain]) continue;
-    if (entity.state === 'unavailable') continue;
-    if (CARD_DOMAINS[domain]) {
-      if (!byDomain[domain]) byDomain[domain] = [];
-      byDomain[domain].push(entity);
-    } else if (SENSOR_DOMAINS[domain]) {
-      sensors.push(entity);
-    } else if (PERSON_DOMAINS[domain]) {
-      persons.push(entity);
-    }
-  }
-
-  if (persons.length) {
-    html += '<div class="section"><div class="section-title">People</div>';
-    for (var pi = 0; pi < persons.length; pi++) {
-      var pe = persons[pi];
-      var pname = (pe.attributes && pe.attributes.friendly_name) || pe.entity_id;
-      html += '<span class="person-chip' + (pe.state === 'home' ? ' home' : '') + '">👤 ' + escHtml(pname) + ' · ' + escHtml(pe.state) + '</span>';
-    }
-    html += '</div>';
-  }
-
-  var domainOrder = ['light','switch','climate','media_player','cover','fan','lock','alarm_control_panel','vacuum','input_boolean','scene'];
-  for (var di = 0; di < domainOrder.length; di++) {
-    var dom = domainOrder[di];
-    if (!byDomain[dom] || !byDomain[dom].length) continue;
-    html += '<div class="section"><div class="section-title">' + (DOMAIN_LABELS[dom] || dom) + '</div><div class="cards">';
-    var ents = byDomain[dom];
-    for (var ei = 0; ei < ents.length; ei++) {
-      var e = ents[ei];
-      var eid = e.entity_id;
-      var name = (e.attributes && e.attributes.friendly_name) || eid;
-      var st = e.state;
-      var icon = ICONS[dom] || '🔷';
-      var isOn = (st==='on'||st==='playing'||st==='open'||st==='unlocked'||st==='cooling'||st==='heating');
-      var detail = '';
-      if (dom === 'climate' && e.attributes) {
-        var cur = e.attributes.current_temperature, tgt = e.attributes.temperature;
-        if (cur !== undefined) detail = cur + '°';
-        if (tgt !== undefined) detail += (detail ? ' → ' : '') + tgt + '°';
-      } else if (dom === 'media_player' && e.attributes && e.attributes.media_title) {
-        detail = String(e.attributes.media_title).substring(0, 28);
-      } else if (dom === 'lock') {
-        icon = st === 'locked' ? '🔒' : '🔓';
-      }
-      html += '<div class="card' + (isOn ? ' on' : '') + '" data-eid="' + escAttr(eid) + '" data-dom="' + escAttr(dom) + '" onclick="tap(this)">';
-      html += '<div class="card-icon">' + icon + '</div>';
-      html += '<div class="card-name">' + escHtml(name) + '</div>';
-      html += '<div class="card-state">' + escHtml(st) + '</div>';
-      if (detail) html += '<div class="card-detail">' + escHtml(detail) + '</div>';
-      html += '</div>';
-    }
-    html += '</div></div>';
-  }
-
-  if (sensors.length) {
-    html += '<div class="section">';
-    html += '<button id="sensors-toggle" onclick="toggleSensors()">📊 Sensors (' + sensors.length + ') ▼</button>';
-    html += '<div id="sensors-section">';
-    for (var si = 0; si < sensors.length; si++) {
-      var se = sensors[si];
-      var sdom = se.entity_id.split('.')[0];
-      var sname = (se.attributes && se.attributes.friendly_name) || se.entity_id;
-      var sval = se.state;
-      var unit = (se.attributes && se.attributes.unit_of_measurement) || '';
-      html += '<div class="sensor-row">';
-      html += '<div class="sensor-left"><span class="sensor-icon">' + (ICONS[sdom]||'📡') + '</span>';
-      html += '<span class="sensor-name">' + escHtml(sname) + '</span></div>';
-      html += '<span class="sensor-val">' + escHtml(sval) + (unit ? ' ' + escHtml(unit) : '') + '</span>';
-      html += '</div>';
-    }
-    html += '</div></div>';
-  }
-
-  document.getElementById('content').innerHTML = html;
+/* ── Egg family drawings (same shapes as the ChipFlix homepage) ── */
+var C = { coral:'#FFC6C1', green:'#BFE3C6', gold:'#FFDD8C', sky:'#B7D8F5', pink:'#F6C0DC', lilac:'#D2C4F2', cream:'#FFFDF4', navy:'#2E2A50', good:'#8FD3A0', bad:'#FF9DB0' };
+var EGG_D = 'M50 25 C34 25 27 45 27 59 C27 74 38 83 50 83 C62 83 73 74 73 59 C73 45 66 25 50 25 Z';
+var EGG = '<path class="egg" d="' + EGG_D + '"/>';
+var EYES = '<circle cx="43" cy="57" r="2.6" class="nv"/><circle cx="57" cy="57" r="2.6" class="nv"/>';
+var SLEEP = '<path class="ln" d="M39 58 Q43 61 46 58 M54 58 Q57 61 61 58"/>';
+var BLUSH = '<circle cx="38" cy="63" r="3" class="cheek"/><circle cx="62" cy="63" r="3" class="cheek"/>';
+var SMILE = '<path class="ln" d="M44 64 Q50 70 56 64"/>';
+var WORRY = '<path class="ln" d="M44 68 Q50 62 56 68"/>';
+var FACE = EYES + SMILE + BLUSH;
+function ln(d, more) { return '<path class="ln" d="' + d + '"' + (more || '') + '/>'; }
+function icon(tint, inner) {
+  return '<svg viewBox="0 0 100 100"><circle cx="50" cy="51" r="46" fill="' + tint + '" stroke="#2E2A50" stroke-width="3.2"/>' +
+    '<circle cx="50" cy="51" r="40.5" fill="none" stroke="#2E2A50" stroke-width="1.3"/>' + EGG + inner + '</svg>';
 }
-
-function renderEnergy() {
-  var soc      = parseFloat(val(BMS.soc)) || 0;
-  var power    = parseFloat(val(BMS.power)) || 0;
-  var chargeP  = parseFloat(val(BMS.chargeP)) || 0;
-  var dischargeP = Math.abs(parseFloat(val(BMS.dischargeP)) || 0);
-  var voltage  = val(BMS.voltage);
-  var current  = val(BMS.current);
-  var temp     = val(BMS.temp);
-  var remainAh = val(BMS.remainAh);
-  var capKwh   = val(BMS.capacityKwh);
-  var packsConn = val(BMS.packs);
-
-  var socClass = soc >= 60 ? 'high' : soc >= 25 ? 'mid' : 'low';
-
-  // Determine flow
-  var flowVal, flowClass, flowLabel;
-  if (chargeP > 5) {
-    flowVal = chargeP + ' W';
-    flowClass = 'charging';
-    flowLabel = '↑ Charging';
-  } else if (dischargeP > 5) {
-    flowVal = dischargeP + ' W';
-    flowClass = 'discharging';
-    flowLabel = '↓ Discharging';
-  } else {
-    flowVal = '— W';
-    flowClass = 'idle';
-    flowLabel = 'Idle';
-  }
-
-  var h = '<div class="energy-card">';
-
-  // Header row: SOC big + flow
-  h += '<div class="energy-header">';
-  h += '<div><div class="energy-soc ' + socClass + '">' + soc + '<span style="font-size:20px">%</span></div>';
-  h += '<div style="font-size:11px;color:#8e8e93;margin-top:2px">State of Charge</div></div>';
-  h += '<div class="energy-flow"><div class="energy-flow-val ' + flowClass + '">' + flowVal + '</div>';
-  h += '<div class="energy-flow-label">' + flowLabel + '</div></div>';
-  h += '</div>';
-
-  // SOC bar
-  h += '<div class="soc-bar-track"><div class="soc-bar-fill ' + socClass + '" style="width:' + Math.min(100, soc) + '%"></div></div>';
-
-  // Stats chips
-  h += '<div class="energy-stats">';
-  if (voltage !== '—') h += stat('⚡', voltage + ' V');
-  if (current !== '—') h += stat('〰', current + ' A');
-  if (temp !== '—') h += stat('🌡', temp + ' °C');
-  if (remainAh !== '—') h += stat('🔋', remainAh + ' Ah');
-  if (packsConn !== '—') h += stat('📦', packsConn);
-  h += '</div>';
-
-  // Individual pack bars
-  h += '<div style="font-size:10px;color:#8e8e93;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px">Packs</div>';
-  h += '<div class="pack-grid">';
-  for (var p = 1; p <= BMS_PACK_COUNT; p++) {
-    var psoc  = parseFloat(val('sensor.solar_pack_' + p + '_soc')) || 0;
-    var ptemp = val('sensor.solar_pack_' + p + '_temperature');
-    var pcls  = psoc >= 60 ? 'high' : psoc >= 25 ? 'mid' : 'low';
-    h += '<div class="pack-item">';
-    h += '<div class="pack-label">Pack ' + p + '</div>';
-    h += '<div class="pack-soc-val ' + pcls + '">' + psoc + '%</div>';
-    h += '<div class="pack-bar-track"><div class="pack-bar-fill ' + pcls + '" style="width:' + Math.min(100, psoc) + '%"></div></div>';
-    if (ptemp !== '—') h += '<div class="pack-temp">' + ptemp + ' °C</div>';
-    h += '</div>';
-  }
-  h += '</div></div>';
-  return h;
-}
-
-// Fraction of daylight that is sunny for each weather condition
-var CONDITION_SUN = {
-  'sunny': 0.95, 'clear-night': 0, 'partlycloudy': 0.55,
-  'cloudy': 0.22, 'rainy': 0.15, 'pouring': 0.05,
-  'snowy': 0.20, 'snowy-rainy': 0.10,
-  'lightning': 0.05, 'lightning-rainy': 0.05,
-  'windy': 0.75, 'windy-variant': 0.50,
-  'fog': 0.12, 'hail': 0.10, 'exceptional': 0.30
+var HOUSE = ln('M40 60 v-9 l10 -8 l10 8 v9', ' fill="#FFFDF4"') + ln('M47 60 v-6 h6 v6') +
+  '<circle cx="45" cy="69" r="2" class="nv"/><circle cx="55" cy="69" r="2" class="nv"/>' + ln('M46 73 Q50 76 54 73');
+var BOLT = '<path d="M53 27 l-10 13 h7 l-3 10 l11 -14 h-7 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var FLAME = '<path d="M50 24 c8 8 11 13 9 19 c-2 6 -16 6 -18 0 c-1 -5 3 -7 4 -11 c3 2 4 3 4 5 c2 -4 2 -8 1 -13 Z" fill="#FF9DB0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var DROP = '<path d="M50 25 c7 9 10 13 9 18 c-2 7 -16 7 -18 0 c-1 -5 2 -9 9 -18 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var LID = '<path d="M30 44 h40 l-3 -9 h-34 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M45 35 v-5 h10 v5');
+var ICON = {
+  home:    icon(C.sky, HOUSE),
+  bins:    icon(C.green, LID + FACE),
+  waste:   icon(C.lilac, LID + FACE),
+  packaging: icon(C.gold, '<path d="M36 47 v-13 l14 -6 l14 6 v13 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M36 34 l14 5 l14 -5 M50 39 v8') + FACE),
+  glass:   icon(C.green, '<path d="M45 48 v-9 q0 -4 2 -7 v-9 h6 v9 q2 3 2 7 v9 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + FACE),
+  price:   icon(C.gold, BOLT + FACE),
+  meters:  icon(C.coral, ln('M36 48 a14 14 0 0 1 28 0 Z', ' fill="#FFFDF4"') + ln('M50 47 l6 -8') + FACE),
+  bank:    icon(C.pink, ln('M34 34 h30 v12 h-30 Z M64 38 h4 v4 h-4', ' fill="#FFFDF4"') + ln('M40 37 v6 M46 37 v6 M52 37 v6') + FACE),
+  electricity: icon(C.gold, BOLT + FACE),
+  gas:     icon(C.coral, FLAME + FACE),
+  water:   icon(C.sky, DROP + FACE),
+  device:  icon(C.lilac, ln('M50 25 v-8 M50 17 h0.1 M42 18 q8 -8 16 0') + FACE)
 };
 
-function daylightHours() {
-  var sun = states['sun.sun'];
-  if (!sun || !sun.attributes) return 16;
-  try {
-    var setting = new Date(sun.attributes.next_setting);
-    var rising  = new Date(sun.attributes.next_rising);
-    var todayRising = new Date(rising.getTime() - 86400000);
-    var hours = (setting - todayRising) / 3600000;
-    return (hours > 0 && hours < 24) ? hours : 16;
-  } catch(e) { return 16; }
+/* Weather doodles, drawn in a 48 x 48 box */
+var CLOUD = 'M12 32 a7 7 0 0 1 1 -14 a10 10 0 0 1 19 -2 a8 8 0 0 1 3 16 Z';
+function cloud(dy) { return '<path class="ln" fill="#FFFDF4" style="fill:#FFFDF4" transform="translate(0,' + dy + ')" d="' + CLOUD + '"/>'; }
+function sunDoodle(x, y, r) {
+  var t = '', k, a;
+  for (k = 0; k < 8; k++) { a = k * Math.PI / 4; t += 'M' + (x + Math.cos(a) * (r + 3)).toFixed(1) + ' ' + (y + Math.sin(a) * (r + 3)).toFixed(1) + ' L' + (x + Math.cos(a) * (r + 7)).toFixed(1) + ' ' + (y + Math.sin(a) * (r + 7)).toFixed(1) + ' '; }
+  return ln(t) + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#FCE85B" stroke="#2E2A50" stroke-width="2.4"/>';
 }
-
-// sunHours from cloud coverage % (today's current conditions)
-function sunHoursFromCloud(cloudPct) {
-  if (cloudPct === undefined || cloudPct === null) return null;
-  var h = daylightHours() * (1 - cloudPct / 100);
-  return Math.max(0, Math.round(h * 10) / 10);
+var MOON = '<path d="M30 8 a17 17 0 1 0 10 27 a14 14 0 0 1 -10 -27 Z" fill="#FCE85B" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>';
+var FLAKES = ln('M15 36 v7 M12 38 l6 3 M18 38 l-6 3 M31 36 v7 M28 38 l6 3 M34 38 l-6 3', ' style="stroke-width:1.8"');
+var DROPS = ln('M14 35 l-2 6 M24 35 l-2 6 M34 35 l-2 6', ' style="stroke:#2B6CA3"');
+function doodle(cond) {
+  var b;
+  if (cond === 'sunny') b = sunDoodle(24, 24, 10);
+  else if (cond === 'clear-night') b = MOON;
+  else if (cond === 'partlycloudy') b = sunDoodle(31, 16, 7) + cloud(5);
+  else if (cond === 'snowy') b = cloud(-3) + FLAKES;
+  else if (cond === 'snowy-rainy' || cond === 'hail') b = cloud(-3) + ln('M15 35 v8 M12 37 l6 4 M18 37 l-6 4', ' style="stroke-width:1.8"') + ln('M32 35 l-2 7', ' style="stroke:#2B6CA3"');
+  else if (cond === 'rainy' || cond === 'pouring') b = cloud(-3) + DROPS;
+  else if (/^lightning/.test(cond)) b = cloud(-3) + '<path d="M25 26 l-6 10 h5 l-2 8 l8 -11 h-5 l3 -7 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="1.8" stroke-linejoin="round"/>';
+  else if (cond === 'fog') b = ln('M8 16 h26 M14 24 h26 M8 32 h26');
+  else if (/^windy/.test(cond)) b = ln('M6 18 h24 a5 5 0 1 0 -5 -6 M6 26 h32 a5 5 0 1 1 -5 6 M6 34 h16');
+  else b = cloud(2);
+  return '<svg viewBox="0 0 48 48">' + b + '</svg>';
 }
+var COND_CN = { 'sunny':'晴', 'clear-night':'晴夜', 'partlycloudy':'多雲間晴', 'cloudy':'多雲', 'rainy':'有雨', 'pouring':'大雨', 'snowy':'下雪', 'snowy-rainy':'雨夾雪', 'lightning':'雷電', 'lightning-rainy':'雷雨', 'windy':'大風', 'windy-variant':'大風', 'fog':'有霧', 'hail':'冰雹', 'exceptional':'異常天氣' };
+var COND_EN = { 'clear-night':'clear', 'partlycloudy':'partly cloudy', 'snowy-rainy':'sleet', 'lightning':'thunder', 'lightning-rainy':'thunderstorm', 'windy-variant':'windy' };
 
-// sunHours from forecast condition string
-function sunHoursFromCondition(condition) {
-  if (!condition) return null;
-  var frac = CONDITION_SUN[condition];
-  if (frac === undefined) return null;
-  if (frac === 0) return 0;
-  return Math.max(0, Math.round(daylightHours() * frac * 10) / 10);
-}
-
-function renderWeather() {
-  var e = states[WEATHER_EID];
-  if (!e) return '';
-
-  var locationName = (states['zone.home'] && states['zone.home'].attributes && states['zone.home'].attributes.friendly_name) || 'Home';
-
-  var h = '<div class="section"><div class="section-title">🌤 Weather</div>';
-  h += '<div class="energy-card">';
-
-  var condition = e.state;
-  if (condition === 'unavailable' || condition === 'unknown') {
-    h += '<div style="color:#8e8e93;font-size:13px;padding:4px 0">Weather service unavailable — will update automatically</div>';
-    h += '</div></div>';
-    return h;
+function scene(cond, temp, night) {
+  var wet = /rain|pour|hail/.test(cond), snow = /^snowy/.test(cond), i, s = '';
+  var sleepy = night && new Date().getHours() >= 21;
+  var egg = EGG + (sleepy ? SLEEP : cond === 'sunny' && !night ?
+      ln('M34 55 h32') + '<rect x="35" y="53" width="12" height="9" rx="2.5" class="nv"/><rect x="53" y="53" width="12" height="9" rx="2.5" class="nv"/>' : EYES) + SMILE + BLUSH;
+  if (temp !== null && temp <= 5) {  // woolly hat and scarf
+    egg += '<path d="M33 41 q2 -20 17 -20 q15 0 17 20 Z" fill="#FF9DB0" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/><rect x="30" y="38" width="40" height="8" rx="4" class="egg"/><circle cx="50" cy="18" r="5" class="egg"/>' +
+      '<path d="M30 71 q20 10 40 0 l2 7 q-22 10 -44 0 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/><path d="M62 77 l6 13 h-9 l-4 -10 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>';
   }
-
-  var icon = WEATHER_ICONS[condition] || '🌡️';
-  var attr = e.attributes || {};
-  var tempVal  = attr.temperature !== undefined ? Math.round(attr.temperature) : null;
-  var tempUnit = attr.temperature_unit || '°C';
-  var humidity = attr.humidity !== undefined ? attr.humidity + '%' : null;
-  var wind     = attr.wind_speed !== undefined ? Math.round(attr.wind_speed) + ' ' + (attr.wind_speed_unit || 'km/h') : null;
-  var uv       = attr.uv_index !== undefined ? 'UV ' + attr.uv_index : null;
-  var pressure = attr.pressure !== undefined ? Math.round(attr.pressure) + ' ' + (attr.pressure_unit || 'hPa') : null;
-  var todaySun = attr.cloud_coverage !== undefined
-    ? sunHoursFromCloud(attr.cloud_coverage)
-    : sunHoursFromCondition(condition);
-
-  // Location
-  h += '<div class="weather-location">📍 ' + escHtml(locationName) + '</div>';
-
-  // Main row: icon + condition name | temperature
-  h += '<div class="weather-main">';
-  h += '<div class="weather-left">';
-  h += '<div class="weather-cond-icon">' + icon + '</div>';
-  h += '<div><div class="weather-cond-name">' + escHtml(condition.replace(/-/g, ' ')) + '</div>';
-  if (todaySun !== null) h += '<div style="font-size:12px;color:#ffd60a;margin-top:3px">☀ ~' + todaySun + 'h sun</div>';
-  h += '</div></div>';
-  h += '<div class="weather-temp-big">' + (tempVal !== null ? tempVal + tempUnit : '—') + '</div>';
-  h += '</div>';
-
-  // Stats row — stretched across full width
-  h += '<div class="energy-stats" style="-webkit-justify-content:space-between;justify-content:space-between">';
-  if (humidity) h += stat('💧', humidity);
-  if (wind)     h += stat('🌬', wind);
-  if (uv)       h += stat('🔆', uv);
-  if (pressure) h += stat('⏱', pressure);
-  h += '</div>';
-
-  // Forecast strip — full width, equal columns
-  if (forecast && forecast.length) {
-    var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    h += '<div class="forecast-strip">';
-    var shown = Math.min(forecast.length, 7);
-    for (var fi = 0; fi < shown; fi++) {
-      var fc = forecast[fi];
-      var dt = new Date(fc.datetime);
-      var dow = fi === 0 ? 'Today' : DAYS[dt.getDay()];
-      var fcIcon = WEATHER_ICONS[fc.condition] || '🌡️';
-      var hi   = fc.temperature !== undefined ? Math.round(fc.temperature) + '°' : '—';
-      var lo   = fc.templow !== undefined ? Math.round(fc.templow) + '°' : null;
-      var rain = (fc.precipitation && fc.precipitation > 0) ? fc.precipitation + 'mm' : null;
-      var fcSun = fc.cloud_coverage !== undefined
-        ? sunHoursFromCloud(fc.cloud_coverage)
-        : sunHoursFromCondition(fc.condition);
-
-      h += '<div class="forecast-day">';
-      h += '<div class="forecast-dow">' + dow + '</div>';
-      h += '<div class="forecast-icon">' + fcIcon + '</div>';
-      h += '<div class="forecast-hi">' + hi + '</div>';
-      if (lo)    h += '<div class="forecast-lo">' + lo + '</div>';
-      if (fcSun !== null) h += '<div class="forecast-sun">☀' + fcSun + 'h</div>';
-      if (rain)  h += '<div class="forecast-rain">💧' + rain + '</div>';
-      h += '</div>';
-    }
-    h += '</div>';
+  if (wet) egg += '<path d="M50 14 a34 30 0 0 1 34 24 q-9 -6 -17 0 q-8 -6 -17 0 q-8 -6 -17 0 q-8 -6 -17 0 a34 30 0 0 1 34 -24 Z" transform="translate(16,-16)" fill="#F6C0DC" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M66 20 L74 66');
+  var hill = '<svg width="100%" height="209" viewBox="0 0 1000 209" preserveAspectRatio="none" style="position:absolute;left:0;top:0"><path vector-effect="non-scaling-stroke" d="M-20 196 q150 -50 330 -14 q200 34 400 4 q180 -26 320 10 v60 h-1050 Z" fill="' + (snow ? '#FFFDF4' : '#BFE3C6') + '" stroke="#2E2A50" stroke-width="2.6"/></svg>';
+  // house, with the hill drawn behind it across the whole card
+  s += '<g transform="translate(58,84)">' + ln('M0 90 v-52 l42 -32 l42 32 v52 Z', ' style="fill:#FFFDF4;stroke-width:3.2"') + ln('M-10 40 l52 -39 l52 39', ' style="stroke-width:3.4"') +
+    '<rect x="30" y="54" width="24" height="36" fill="#FFC6C1" stroke="#2E2A50" stroke-width="2.6"/><circle cx="42" cy="32" r="7" fill="' + (night ? '#FCE85B' : '#B7D8F5') + '" stroke="#2E2A50" stroke-width="2.4"/></g>';
+  // sky
+  s += '<g transform="translate(212,2) scale(1.25)">' + (night ? MOON : /sunny|partly/.test(cond) ? sunDoodle(24, 22, 11) : '') + '</g>';
+  if (cond !== 'sunny' && cond !== 'clear-night') s += '<g transform="translate(14,14) scale(1.5)">' + cloud(0) + '</g><g transform="translate(256,28) scale(1.15)">' + cloud(0) + '</g>';
+  if (wet || snow) for (i = 0; i < 16; i++) {
+    var x = 10 + (i * 97) % 362, y = 58 + (i * 59) % 128;
+    s += snow ? '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="#FFFDF4" stroke="#2E2A50" stroke-width="1.4"/>' : ln('M' + x + ' ' + y + ' l-3 9', ' style="stroke:#2B6CA3"');
   }
-
-  h += '</div></div>';
-  return h;
+  var friend = egg.replace('#FF9DB0" stroke', '#FFDD8C" stroke').replace(/#B7D8F5/g, '#D2C4F2');
+  return hill + '<svg class="scene" viewBox="0 0 380 224">' + s + '</svg><div class="scene bob"><svg width="354" height="209" viewBox="0 0 380 224"><g transform="translate(160,70) scale(1.42)">' + egg + '</g></svg></div><div class="scene bob" style="-webkit-animation-delay:-1.1s;animation-delay:-1.1s"><svg width="354" height="209" viewBox="0 0 380 224"><g transform="translate(262,98) scale(1.1)">' + friend + '</g></svg></div>';
 }
 
-function batterySection(body) {
-  return '<div class="section"><div class="section-title">⚡ Battery Bank</div>' + body + '</div>';
+/* ── Render: each section is only redrawn when its own content changed ── */
+var drawn = {}, renderTimer = null, openPack = 0, sensorsOpen = false;
+function put(id, html) {
+  if (drawn[id] === html) return;
+  drawn[id] = html;
+  document.getElementById(id).innerHTML = html;
+}
+function render() {
+  if (!renderTimer) renderTimer = setTimeout(function() { renderTimer = null; draw(); }, 300);
+}
+function draw() {
+  tick();
+  drawWeather();
+  put('s-bins', binsCard());
+  put('s-price', priceCard());
+  put('s-meters', metersCard());
+  put('s-bank', bankCard());
+  drawOthers();
+}
+function head(pic, en, cn, right) {
+  return '<div class="row head">' + pic + '<div class="grow"><b>' + en + '</b><span class="cn">' + cn + '</span></div>' + (right || '') + '</div>';
+}
+function tag(text, colour) { return '<span class="tag" style="background:' + colour + '">' + text + '</span>'; }
+function two(n) { return (n < 10 ? '0' : '') + n; }
+var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var LONG_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function tick() {
+  var d = new Date();
+  document.getElementById('clock').textContent = two(d.getHours()) + ':' + two(d.getMinutes());
+  document.getElementById('today').textContent = LONG_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ｜ ' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
 }
 
-// The broker keeps the last battery message forever, so old readings look current.
-// Count the bank as live only if a reading changed in the last 2 hours, ignoring the
-// replay of that old message in the first 2 minutes after Home Assistant starts.
-function bmsLive() {
-  var ids = Object.keys(states), started = Infinity, latest = 0, i, t;
-  for (i = 0; i < ids.length; i++) {
-    t = new Date(states[ids[i]].last_changed).getTime();
-    if (t < started) started = t;
+function drawWeather() {
+  var e = states[WEATHER_EID], hero = document.getElementById('hero'), days = document.getElementById('days');
+  if (!e) { hero.style.display = days.style.display = 'none'; return; }
+  hero.style.display = ''; days.style.display = forecast.length ? '' : 'none';
+  var a = e.attributes || {}, cond = e.state, ok = cond !== 'unavailable' && cond !== 'unknown';
+  var night = !!states['sun.sun'] && states['sun.sun'].state === 'below_horizon';
+  var temp = ok && a.temperature !== undefined ? Math.round(a.temperature) : null;
+  if (temp === 0) temp = 0;  // no "-0"
+  var zone = states['zone.home'], place = (zone && zone.attributes && zone.attributes.friendly_name) || 'Home';
+  hero.style.background = night ? C.lilac : /rain|pour|light|fog/.test(cond) ? C.sky : cond === 'sunny' ? C.gold : C.sky;
+  var h = scene(cond, temp, night) + '<div class="now"><div class="temp">' + (temp === null ? '—' : temp + '°') + '</div>';
+  h += '<div class="cond">' + (ok ? escHtml(COND_EN[cond] || cond.replace(/-/g, ' ')) + ' <span class="cn">' + (COND_CN[cond] || '') + '</span>' : 'No weather right now') + '</div><div class="facts">';
+  if (a.humidity !== undefined) h += '<span>Humidity ' + Math.round(a.humidity) + '%</span>';
+  if (a.wind_speed !== undefined) h += '<span>Wind ' + Math.round(a.wind_speed) + ' ' + escHtml(a.wind_speed_unit || 'km/h') + '</span>';
+  h += '</div></div><div class="place">' + escHtml(place) + '</div>';
+  put('hero', h);
+
+  h = '';
+  for (var i = 0; i < Math.min(forecast.length, 7); i++) {
+    var f = forecast[i], tint = /snow/.test(f.condition) ? C.lilac : /rain|pour|light|hail/.test(f.condition) ? C.sky : /sunny|partly/.test(f.condition) ? C.gold : C.pink;
+    h += '<div class="day grow"><div>' + (i === 0 ? 'Today' : DAYS[new Date(f.datetime).getDay()]) + '</div><div class="circle" style="background:' + tint + '">' + doodle(f.condition) + '</div>';
+    h += '<span class="hi">' + deg(f.temperature) + '</span> <span class="soft">' + deg(f.templow) + '</span>';
+    h += '<div class="wet">' + (f.precipitation > 0 ? f.precipitation + ' mm' : '') + '</div></div>';
   }
-  var watch = [BMS.voltage, BMS.current, BMS.power, BMS.soc, BMS.remainAh];
-  for (i = 0; i < watch.length; i++) {
-    if (!states[watch[i]] || val(watch[i]) === '—') continue;
-    t = new Date(states[watch[i]].last_changed).getTime();
-    if (t > latest) latest = t;
+  put('days', h);
+}
+function deg(t) { return t === undefined || t === null ? '' : (Math.round(t) || 0) + '°'; }
+
+function binsCard() {
+  var kinds = [['sensor.general_waste','General waste','一般垃圾',ICON.waste], ['sensor.packaging','Packaging','包裝回收',ICON.packaging], ['sensor.glass','Glass','玻璃',ICON.glass]];
+  var h = '', soon = null;
+  for (var i = 0; i < kinds.length; i++) {
+    var e = states[kinds[i][0]], n = e && e.attributes ? parseInt(e.attributes.daysTo, 10) : NaN;
+    if (isNaN(n)) continue;
+    var d = new Date(); d.setDate(d.getDate() + n);
+    var when = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days';
+    if (n <= 1) soon = n === 0 ? 'Today!' : 'Put out tonight!';
+    h += '<div class="bin row" style="background:' + (n <= 1 ? C.gold : '#fff') + '">' + kinds[i][3] + '<div class="grow">' + kinds[i][1] + '<br><span class="cn">' + kinds[i][2] + '</span></div>';
+    h += '<div class="when">' + when + '<br><span class="soft" style="font-size:13px">' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + (d.getFullYear() > 2026 ? ' *' : '') + '</span></div></div>';
   }
-  return latest > started + 120000 && Date.now() - latest < 7200000;
+  if (!h) return '';
+  return '<div class="card">' + head(ICON.bins, 'Bins', '倒垃圾', soon ? tag(soon, C.bad) : '') + h +
+    '<div class="note">By the road before 7:00.' + (h.indexOf(' *<') > 0 ? ' * Expected date, 2027 calendar not out yet.' : '') + '</div></div>';
 }
 
 function priceBars(eid, label, markHour) {
@@ -812,97 +615,254 @@ function priceBars(eid, label, markHour) {
   for (i = 0; i < p.length; i++) { n.push(parseFloat(p[i]) || 0); if (n[i] > max) max = n[i]; }
   var sorted = n.slice().sort(function(a, b) { return a - b; });
   var cheap = sorted[Math.floor(n.length / 4)], dear = sorted[Math.floor(n.length * 3 / 4)];
-  var h = '<div style="font-size:11px;color:#8e8e93;margin-top:12px">' + label + '</div>';
-  h += '<div style="display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:64px;margin-top:6px">';
+  var h = '<div style="font-size:13px;margin-top:11px">' + label + '</div><div class="bars">';
   for (i = 0; i < n.length; i++) {
-    var col = n[i] <= cheap ? '#30d158' : n[i] >= dear ? '#ff9f0a' : '#636366';
-    h += '<div style="-webkit-flex:1 1 0;flex:1 1 0;margin:0 1px;border-radius:2px 2px 0 0;height:' +
-      Math.max(3, Math.round(Math.max(0, n[i]) / max * 60)) + 'px;background:' + (i === markHour ? '#fff' : col) + '"></div>';
+    h += '<div style="height:' + Math.max(5, Math.round(Math.max(0, n[i]) / max * 60)) + 'px;background:' +
+      (i === markHour ? C.navy : n[i] <= cheap ? C.good : n[i] >= dear ? C.bad : '#fff') + '"></div>';
   }
-  h += '</div><div style="display:-webkit-flex;display:flex;font-size:10px;color:#8e8e93;margin-top:3px">';
-  for (i = 0; i < 24; i += 6) h += '<div style="-webkit-flex:1 1 0;flex:1 1 0">' + (i < 10 ? '0' : '') + i + ':00</div>';
+  h += '</div><div class="hours">';
+  for (i = 0; i < 24; i += 6) h += '<div>' + two(i) + ':00</div>';
   return h + '</div>';
 }
-
-function renderPower() {
+function priceCard() {
   if (val(POWER.now) === '—') return '';
-  var h = '<div class="section"><div class="section-title">🔌 Electricity Price</div><div class="energy-card">';
-  h += '<div class="energy-header"><div><div class="energy-soc">' + escHtml(val(POWER.now)) + '<span style="font-size:18px"> c/kWh</span></div>';
-  h += '<div style="font-size:11px;color:#8e8e93;margin-top:4px">Market price now, before VAT and grid fees</div></div>';
-  h += '<div class="energy-flow"><div class="energy-flow-val charging">' + escHtml(val(POWER.cheapest)) + '</div><div class="energy-flow-label">Cheapest hour today</div></div></div>';
-  h += '<div class="energy-stats">' + stat('📊', 'Average today ' + val(POWER.avg) + ' c') + '</div>';
-  h += priceBars(POWER.hourly, 'Today (white = now, green = cheap, orange = dear)', new Date().getHours());
-  h += priceBars(POWER.tomorrow, 'Tomorrow', -1);
-  return h + '</div></div>';
+  return '<div class="card">' + head(ICON.price, 'Electricity price', '電價', tag('Cheapest ' + escHtml(val(POWER.cheapest)), C.green)) +
+    '<div class="row"><div class="big">' + escHtml(val(POWER.now)) + '<span style="font-size:17px"> c/kWh</span></div><div class="grow soft" style="text-align:right;font-size:13px">Average today<br>' + escHtml(val(POWER.avg)) + ' c</div></div>' +
+    priceBars(POWER.hourly, 'Today', new Date().getHours()) + priceBars(POWER.tomorrow, 'Tomorrow', -1) +
+    '<div class="note"><span class="key" style="margin-left:0;background:' + C.navy + '"></span>now<span class="key" style="background:' + C.good + '"></span>cheap<span class="key" style="background:' + C.bad + '"></span>dear. Market price, before VAT and grid fees.</div></div>';
 }
 
-function renderWaste() {
-  var hasAny = false;
-  for (var w = 0; w < WASTE_EIDS.length; w++) {
-    if (states[WASTE_EIDS[w]]) { hasAny = true; break; }
-  }
-  if (!hasAny) return '';
-
-  var h = '<div class="section"><div class="section-title">🗑 Bin Collections</div>';
-
-  for (var wi = 0; wi < WASTE_EIDS.length; wi++) {
-    var e = states[WASTE_EIDS[wi]];
-    if (!e) continue;
-    var name  = (e.attributes && e.attributes.friendly_name) || e.entity_id;
-    var st    = e.state;
-    if (st === 'unknown' || st === 'unavailable') continue;
-
-    // Pick icon from name or state
-    var icon = '🗑️';
-    var search = (name + ' ' + st).toLowerCase();
-    var bkeys = Object.keys(BIN_ICONS);
-    for (var b = 0; b < bkeys.length; b++) {
-      if (search.indexOf(bkeys[b]) !== -1) { icon = BIN_ICONS[bkeys[b]]; break; }
+/* ── Meters: weekly readings typed in by hand ── */
+var METER_EID = 'sensor.meter_readings';
+var METERS = {
+  electricity: { en:'Electricity', cn:'電', unit:'kWh', tint:C.gold },
+  gas:         { en:'Gas', cn:'煤氣', unit:'m³', tint:C.coral },
+  water:       { en:'Water', cn:'水', unit:'m³', tint:C.sky }
+};
+function readings(m) {
+  var e = states[METER_EID];
+  return (e && e.attributes && e.attributes[m]) || [];
+}
+function dayNumber(iso) { var p = iso.split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / 86400000); }
+function todayNumber() { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function shortDate(iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[p[1] - 1].slice(0, 3); }
+// Use per 7 days between each pair of readings, so a late reading does not look like a big week
+function weeklyUse(rows) {
+  var out = [];
+  for (var i = 1; i < rows.length; i++) out.push((rows[i][1] - rows[i - 1][1]) / Math.max(1, dayNumber(rows[i][0]) - dayNumber(rows[i - 1][0])) * 7);
+  return out;
+}
+function nice(n) { return n >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10); }
+function metersCard() {
+  if (!states[METER_EID]) return '';
+  var h = '', due = 0;
+  for (var m in METERS) {
+    var t = METERS[m], rows = readings(m), use = weeklyUse(rows), last = rows[rows.length - 1];
+    var age = last ? todayNumber() - dayNumber(last[0]) : null, late = age === null || age >= 7;
+    if (late) due++;
+    h += '<div class="tile meter" onclick="openPad(\'' + m + '\')"><div class="row">' + ICON[m] + '<div class="grow">' + t.en + '<br><span class="cn">' + t.cn + '</span></div>' +
+      (late ? tag(last ? 'Read me!' : 'Start', C.bad) : '') + '</div>';
+    if (use.length) {
+      var now = use[use.length - 1], before = use.length > 1 ? use[use.length - 2] : null, shown = use.slice(-8), max = 0.001, i;
+      h += '<div class="use">' + nice(now) + ' <span style="font-size:15px">' + t.unit + ' a week</span></div><div class="soft" style="font-size:13px">';
+      h += before ? (now > before * 1.05 ? 'Up from ' : now < before * 0.95 ? 'Down from ' : 'Same as ') + nice(before) : 'First week measured';
+      h += '</div><div class="bars">';
+      for (i = 0; i < shown.length; i++) if (shown[i] > max) max = shown[i];
+      for (i = 0; i < 8 - shown.length; i++) h += '<div style="height:4px;opacity:.2"></div>';
+      for (i = 0; i < shown.length; i++) h += '<div style="height:' + Math.max(4, Math.round(shown[i] / max * 32)) + 'px;background:' + t.tint + '"></div>';
+      h += '</div>';
+    } else {
+      h += '<div class="soft" style="font-size:14px;margin-top:8px">' + (last ? 'Next reading shows your use' : 'Tap to add first reading') + '</div>';
     }
-
-    // Highlight if collection is today or tomorrow
-    var days = e.attributes && e.attributes.daysTo !== undefined ? parseInt(e.attributes.daysTo) : null;
-    var urgent = days !== null && days <= 1;
-
-    h += '<div class="sensor-row" style="' + (urgent ? 'border:1px solid #ffd60a;' : '') + '">';
-    h += '<div class="sensor-left"><span class="sensor-icon">' + icon + '</span>';
-    h += '<span class="sensor-name">' + escHtml(name) + '</span></div>';
-    h += '<span class="sensor-val" style="' + (urgent ? 'color:#ffd60a' : '') + '">' + escHtml(st) + '</span>';
-    h += '</div>';
+    h += '<div class="soft" style="font-size:12px;margin-top:6px">' + (last ? 'Meter ' + last[1] + ', ' + shortDate(last[0]) : '&nbsp;') + '</div></div>';
   }
+  return '<div class="card">' + head(ICON.meters, 'Our meters', '錶數', due ? '' : tag('All read ♥', C.green)) + '<div class="tiles">' + h + '</div></div>';
+}
 
-  h += '<div style="font-size:11px;color:#8e8e93">Out by the road before 7:00. 2027 dates are projected until the council calendar is out.</div>';
+var padMeter = null, padText = '', padMsgId = -1, padTimer = null, undoArmed = false;
+function openPad(m) {
+  var rows = readings(m), last = rows[rows.length - 1];
+  padMeter = m; padText = ''; undoArmed = false; padBusy(false);
+  document.getElementById('pad-egg').innerHTML = ICON[m];
+  document.getElementById('pad-title').textContent = METERS[m].en + ' meter (' + METERS[m].unit + ')';
+  document.getElementById('pad-last').textContent = last ? 'Last: ' + last[1] + ' on ' + shortDate(last[0]) : 'Type number shown on meter';
+  document.getElementById('pad-undo').textContent = last ? 'Remove last reading' : '';
+  document.getElementById('pad-msg').textContent = '';
+  var keys = ['1','2','3','4','5','6','7','8','9','.','0','⌫'], h = '';
+  for (var i = 0; i < keys.length; i++) h += '<button class="btn" onclick="padKey(\'' + keys[i] + '\')">' + keys[i] + '</button>';
+  document.getElementById('keys').innerHTML = h;
+  showPadText();
+  document.getElementById('pad').style.display = 'block';
+}
+function closePad() { clearTimeout(padTimer); padMsgId = -1; padMeter = null; document.getElementById('pad').style.display = 'none'; }
+function showPadText() { document.getElementById('pad-num').innerHTML = padText || '<span style="opacity:.25">0</span>'; }
+function padKey(k) {
+  if (k === '⌫') padText = padText.slice(0, -1);
+  else if (k === '.') { if (padText.indexOf('.') < 0) padText = (padText || '0') + '.'; }
+  else if (padText.length < 11) padText += k;
+  document.getElementById('pad-msg').textContent = '';
+  showPadText();
+}
+function padBusy(on) { document.getElementById('pad-save').disabled = document.getElementById('pad-undo').disabled = on; }
+function padFail(text) { clearTimeout(padTimer); padMsgId = -1; padBusy(false); document.getElementById('pad-msg').textContent = text; }
+function saveReading() {
+  if (!padText) { padFail('Type the number first.'); return; }
+  sendReading({ action: 'add', meter: padMeter, value: String(parseFloat(padText)) });
+}
+function undoReading() {
+  if (!undoArmed) { undoArmed = true; document.getElementById('pad-undo').textContent = 'Tap again to remove it'; return; }
+  sendReading({ action: 'undo', meter: padMeter });
+}
+function sendReading(data) {
+  if (!ws || ws.readyState !== 1) { padFail('Not connected. Try again soon.'); return; }
+  padBusy(true);
+  padMsgId = msgId++;
+  ws.send(JSON.stringify({ id: padMsgId, type: 'call_service', domain: 'script', service: 'meter_reading', service_data: data, return_response: true }));
+  padTimer = setTimeout(function() { padFail('No answer. Check the reading before trying again.'); }, 20000);
+}
+function readingSaved(msg) {
+  var r = null;
+  try { r = JSON.parse(msg.result.response.stdout); } catch(e) {}
+  if (r && r.ok) closePad();
+  else padFail((r && r.error) || 'Could not save it.');
+}
+
+/* ── Battery bank ── */
+// The broker keeps the last battery message forever, so old readings look current.
+// Readings count as live only if one changed in the last 2 hours, ignoring the replay
+// of old messages in the first 2 minutes after Home Assistant starts.
+function live(ids) {
+  var all = Object.keys(states), started = Infinity, latest = 0, i, t;
+  for (i = 0; i < all.length; i++) {
+    t = new Date(states[all[i]].last_changed).getTime();
+    if (t < started) started = t;
+  }
+  for (i = 0; i < ids.length; i++) {
+    if (val(ids[i]) === '—') continue;
+    t = new Date(states[ids[i]].last_changed).getTime();
+    if (t > latest) latest = t;
+  }
+  return latest > started + 120000 && Date.now() - latest < 7200000;
+}
+function packInfo(n) {
+  var s = 'sensor.solar_pack_' + n + '_', b = 'sensor.bms_pack_' + n + '_', c = states[b + 'cells'];
+  function num(id) { var v = parseFloat(val(id)); return isNaN(v) ? null : v; }
+  return {
+    n: n, v: num(s + 'voltage'), a: num(s + 'current'), soc: num(s + 'soc'), temp: num(s + 'temperature'), ah: num(s + 'remaining_ah'),
+    hi: num(s + 'cell_max'), lo: num(s + 'cell_min'), cycles: num(b + 'cycles'), state: val(b + 'state'),
+    cells: (c && c.attributes && c.attributes.cells) || null, balancing: (c && c.attributes && c.attributes.balancing) || null,
+    resistance: (c && c.attributes && c.attributes.resistance) || null,
+    live: live([s + 'voltage', s + 'current', s + 'soc', s + 'cell_max', s + 'cell_min', b + 'cells'])
+  };
+}
+function packEgg(p) {
+  var soc = p.soc === null ? 0 : Math.max(0, Math.min(100, p.soc)), top = 83 - soc * 0.58;
+  return '<svg viewBox="22 20 56 68"><defs><clipPath id="pk' + p.n + '"><path d="' + EGG_D + '"/></clipPath></defs>' + EGG +
+    '<rect x="20" width="60" y="' + top.toFixed(1) + '" height="70" clip-path="url(#pk' + p.n + ')" fill="' + (soc >= 60 ? C.good : soc >= 25 ? '#FCE85B' : C.bad) + '"/>' +
+    '<path class="egg" style="fill:none" d="' + EGG_D + '"/>' + (p.live ? EYES + (soc >= 25 ? SMILE : WORRY) : SLEEP + ln('M47 67 h6')) + BLUSH + '</svg>';
+}
+function bankCard() {
+  var packs = [], known = 0, soc = 0, ah = 0, anyLive = false, h = '', i, p;
+  for (i = 1; i <= BMS_PACK_COUNT; i++) packs.push(packInfo(i));
+  for (i = 0; i < packs.length; i++) if (packs[i].live) anyLive = true;
+  for (i = 0; i < packs.length; i++) {
+    p = packs[i];
+    if (p.v === null || (anyLive && !p.live)) continue;
+    known++; soc += p.soc || 0; ah += p.ah || 0;
+  }
+  if (known) {
+    var inW = parseFloat(val(BMS.chargeP)) || 0, outW = parseFloat(val(BMS.dischargeP)) || 0;
+    h += '<div class="row" style="margin-bottom:8px"><div class="big">' + Math.round(soc / known) + '%</div><div class="grow soft" style="font-size:14px;padding-left:14px">' +
+      escHtml(val(BMS.voltage)) + ' V, ' + nice(ah) + ' Ah left<br>' + (anyLive ? (inW > 5 ? 'Charging ' + Math.round(inW) + ' W' : outW > 5 ? 'Using ' + Math.round(outW) + ' W' : 'Resting') : 'Old readings, from before the monitor stopped') + '</div></div>';
+  }
+  h += '<div class="tiles">';
+  for (i = 0; i < packs.length; i++) {
+    p = packs[i];
+    h += '<button class="tile pack' + (openPack === p.n ? ' open' : '') + (p.live ? '' : ' old') + '" onclick="togglePack(' + p.n + ')">' + packEgg(p) +
+      '<div class="v">' + (p.v === null ? '—' : p.v.toFixed(1) + ' V') + '</div><div class="soft" style="font-size:13px">' + (p.soc === null ? 'No reading' : Math.round(p.soc) + '%') + '</div><div style="font-size:12px">Pack ' + p.n + (openPack === p.n ? ' ▲' : ' ▼') + '</div></button>';
+  }
   h += '</div>';
-  return h;
+  if (openPack) h += packDetail(packs[openPack - 1]);
+  return '<div class="card">' + head(ICON.bank, 'Battery nest', '電池窩', anyLive ? tag('Awake', C.green) : tag('Asleep, not reporting', C.lilac)) + h + '</div>';
 }
+function togglePack(n) { openPack = openPack === n ? 0 : n; put('s-bank', bankCard()); }
+function fact(label, value) { return '<div class="fact"><small>' + label + '</small>' + value + '</div>'; }
+function packDetail(p) {
+  var h = '<div id="detail"><div style="font-size:17px;margin-bottom:9px">Pack ' + p.n + (p.live || p.v === null ? '' : ' <span class="soft" style="font-size:13px">old reading, not live</span>') + '</div>';
+  if (p.v === null) return h + '<div class="soft">No reading from this pack.</div></div>';
+  h += fact('Voltage', p.v.toFixed(1) + ' V');
+  if (p.a !== null) h += fact('Current', p.a.toFixed(1) + ' A');
+  if (p.ah !== null) h += fact('Left', p.ah.toFixed(1) + ' Ah');
+  if (p.temp !== null) h += fact('Temperature', Math.round(p.temp) + ' °C');
+  if (p.cycles !== null) h += fact('Cycles', p.cycles);
+  if (p.state !== '—') h += fact('Doing', escHtml(p.state));
+  if (p.hi !== null && p.lo !== null) {
+    var gap = Math.round((p.hi - p.lo) * 1000);
+    h += '<br>' + fact('Highest cell', p.hi.toFixed(3) + ' V') + fact('Lowest cell', p.lo.toFixed(3) + ' V');
+    h += fact('Cell balance', gap + ' mV apart ' + (gap <= 10 ? '♥ even' : gap <= 30 ? 'okay' : '<span style="color:#B3213F">uneven</span>'));
+  }
+  if (p.cells) {
+    if (p.balancing) h += fact('Balancing now', p.balancing.length ? 'Cell ' + p.balancing.join(', ') : 'None');
+    h += '<div class="cells">';
+    for (var i = 0; i < p.cells.length; i++) {
+      var v = p.cells[i], r = p.resistance && p.resistance[i];
+      var colour = v === null ? '#fff' : v === Math.max.apply(null, p.cells) ? C.green : v === minCell(p.cells) ? C.coral : '#fff';
+      h += '<div class="cell" style="background:' + colour + '"><small>Cell ' + (i + 1) + (p.balancing && p.balancing.indexOf(i + 1) >= 0 ? ' ⇄' : '') + '</small>' + (v === null ? '—' : v.toFixed(3)) + (r !== null && r !== undefined ? '<small>' + r.toFixed(1) + ' mΩ</small>' : '') + '</div>';
+    }
+    h += '</div><div class="note">Green is highest cell, pink is lowest. ' + (p.resistance ? 'mΩ is internal resistance, estimated from load changes.' : 'Internal resistance appears after a few big load changes.') + '</div>';
+  } else {
+    h += '<div class="note">Single cells and internal resistance appear here once the battery tablet runs its new app.</div>';
+  }
+  return h + '</div>';
+}
+function minCell(cells) { var m = Infinity; for (var i = 0; i < cells.length; i++) if (cells[i] !== null && cells[i] < m) m = cells[i]; return m; }
 
-function stat(icon, text) {
-  return '<div class="energy-stat">' + icon + ' <span class="energy-stat-val">' + escHtml(text) + '</span></div>';
+/* ── People and everything else ── */
+function drawOthers() {
+  var people = '', devices = '', rows = '', count = 0, ids = Object.keys(states).sort();
+  for (var i = 0; i < ids.length; i++) {
+    var id = ids[i], e = states[id], dom = id.split('.')[0], st = e.state, a = e.attributes || {}, name = a.friendly_name || id;
+    if (DEDICATED_SKIP[id] || HIDE.test(id) || SKIP[dom] || st === 'unavailable') continue;
+    if (dom === 'person') {
+      people += '<span class="chip" style="background:' + (st === 'home' ? C.green : C.cream) + '">' + escHtml(name) + (st === 'home' ? ' is home ♥' : st === 'not_home' ? ' is out' : ': ' + escHtml(st)) + '</span>';
+    } else if (CARD_DOMAINS[dom]) {
+      var on = /^(on|playing|open|unlocked|cooling|heating|heat|cool)$/.test(st), extra = '';
+      if (dom === 'climate' && a.current_temperature !== undefined) extra = ' ' + a.current_temperature + '°';
+      if (dom === 'media_player' && a.media_title) extra = ': ' + String(a.media_title).substring(0, 24);
+      devices += '<button class="dev' + (on ? ' on' : '') + '" data-eid="' + escAttr(id) + '" data-dom="' + dom + '" onclick="tap(this)"><div class="circle">' + (ICONS[dom] || '🔷') + '</div>' + escHtml(name) + '<br><span class="soft" style="font-size:12px">' + escHtml(st + extra) + '</span></button>';
+    } else if (SENSOR_DOMAINS[dom]) {
+      count++;
+      if (sensorsOpen) rows += '<div class="srow row"><span class="grow">' + escHtml(name) + '</span><span>' + escHtml(st) + (a.unit_of_measurement ? ' ' + escHtml(a.unit_of_measurement) : '') + '</span></div>';
+    }
+  }
+  put('s-people', people);
+  if (!devices && !count) { put('s-devices', ''); return; }
+  put('s-devices', '<div class="card">' + head(ICON.device, 'Around the house', '家中電器', count ? '<button class="btn" onclick="toggleSensors()">' + count + ' sensors ' + (sensorsOpen ? '▲' : '▼') + '</button>' : '') + '<div class="tiles">' + devices + '</div>' + rows + '</div>');
 }
+function toggleSensors() { sensorsOpen = !sensorsOpen; drawOthers(); }
 
 function val(eid) {
   var e = states[eid];
   if (!e) return '—';
-  var v = e.state;
-  return (v === 'unavailable' || v === 'unknown') ? '—' : v;
+  return (e.state === 'unavailable' || e.state === 'unknown' || e.state === 'None') ? '—' : e.state;
 }
 
 function tap(card) {
-  var eid = card.getAttribute('data-eid');
-  var dom = card.getAttribute('data-dom');
+  var eid = card.getAttribute('data-eid'), dom = card.getAttribute('data-dom');
   if (!TOGGLEABLE[dom] && dom !== 'scene') return;
-  var id2 = msgId++;
-  ws.send(JSON.stringify({ id: id2, type: 'call_service', domain: dom,
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ id: msgId++, type: 'call_service', domain: dom,
     service: dom === 'scene' ? 'turn_on' : 'toggle', service_data: { entity_id: eid } }));
 }
 
-function toggleSensors() {
-  var sec = document.getElementById('sensors-section');
-  var btn = document.getElementById('sensors-toggle');
-  if (!sec) return;
-  var show = sec.style.display !== 'block';
-  sec.style.display = show ? 'block' : 'none';
-  btn.innerHTML = btn.innerHTML.replace(show ? '▼' : '▲', show ? '▲' : '▼');
+function setTheme(dark) {
+  document.body.className = dark ? 'dark' : '';
+  document.getElementById('theme').textContent = dark ? '☀' : '☾';
+}
+function toggleTheme() {
+  var dark = document.body.className !== 'dark';
+  localStorage.setItem('home_theme', dark ? 'dark' : 'light');
+  setTheme(dark);
 }
 
 function xhr(method, url, body, ct, cb) {
@@ -916,7 +876,6 @@ function xhr(method, url, body, ct, cb) {
 function setBadge(ok) {
   var b = document.getElementById('conn-badge');
   b.className = ok ? 'ok' : 'err';
-  b.textContent = ok ? '● Connected' : '● Disconnected';
 }
 function setStatus(msg) { document.getElementById('status').textContent = msg; }
 function escHtml(s) {
@@ -924,6 +883,10 @@ function escHtml(s) {
 }
 function escAttr(s) { return escHtml(s); }
 
+document.getElementById('mark').innerHTML = document.getElementById('login-egg').innerHTML = ICON.home;
+setTheme(localStorage.getItem('home_theme') === 'dark');
+tick();
+setInterval(function() { if (states[WEATHER_EID]) draw(); else tick(); }, 20000);
 init();
 </script>
 </body>

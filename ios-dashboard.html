@@ -137,6 +137,14 @@
     .dev.on .circle { background: #FFDD8C; }
     .srow { padding: 8px 2px; border-top: 1.5px solid #E4DFCB; font-size: 13px; }
 
+    /* Doorbell and hoover */
+    .visitor { display: block; width: 100%; height: 190px; object-fit: cover; border: 2.5px solid #2E2A50; border-radius: 18px; background: #FFF6CF; }
+    .acts .btn { -webkit-flex: 1 1 0; flex: 1 1 0; margin: 14px 4px 4px; padding: 8px 4px; }
+    #ring { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(46,42,80,.55); z-index: 8; overflow: auto; }
+    #ring .card { width: 560px; max-width: 94%; margin: 30px auto; background: #FFDD8C; text-align: center; }
+    #ring .visitor { height: 330px; }
+    #ring svg { width: 110px; height: 110px; margin: 0 auto 4px; }
+
     /* Meter keypad */
     #pad { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(46,42,80,.55); z-index: 9; overflow: auto; }
     #pad .card { width: 350px; margin: 30px auto; text-align: center; }
@@ -176,6 +184,7 @@
   <div class="card" id="hero"></div>
   <div class="card row" id="days"></div>
   <div class="cols"><div class="col" id="s-bins"></div><div class="col" id="s-price"></div></div>
+  <div class="cols"><div class="col" id="s-door"></div><div class="col" id="s-hoover"></div></div>
   <div id="s-meters"></div>
   <div id="s-bank"></div>
   <div id="s-people"></div>
@@ -197,6 +206,8 @@
   </div>
   <button id="pad-undo" onclick="undoReading()" style="background:none;border:0;margin-top:14px;font-size:13px;text-decoration:underline"></button>
 </div></div>
+
+<div id="ring" onclick="hideRing()"></div>
 
 <div id="status"></div>
 
@@ -249,7 +260,7 @@ var POWER = {
   tomorrow: 'sensor.power_price_hourly_tomorrow'
 };
 // Left over from a previous home, or only meaningful on the device itself
-var HIDE = /^(device_tracker\.lawrences_ipad|sensor\.lawrences_ipad_|sensor\.(power_price|bms_|eon_next|22j0530076|meter_readings))/;
+var HIDE = /^(device_tracker\.lawrences_ipad|sensor\.lawrences_ipad_|sensor\.(power_price|bms_|eon_next|22j0530076|meter_readings)|\w+\.(doorbell|robovac|hallway_eufy_omni_c20|eufy_omni_c20)_|vacuum\.hallway_eufy_omni_c20$|\w+\.home_(info|current_mode|alarm|security_mode)$)/;
 var DEDICATED_SKIP = {};
 (function() {
   // BMS / energy
@@ -462,6 +473,8 @@ var BOLT = '<path d="M53 27 l-10 13 h7 l-3 10 l11 -14 h-7 Z" fill="#FFDD8C" stro
 var FLAME = '<path d="M50 24 c8 8 11 13 9 19 c-2 6 -16 6 -18 0 c-1 -5 3 -7 4 -11 c3 2 4 3 4 5 c2 -4 2 -8 1 -13 Z" fill="#FF9DB0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var DROP = '<path d="M50 25 c7 9 10 13 9 18 c-2 7 -16 7 -18 0 c-1 -5 2 -9 9 -18 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var LID = '<path d="M30 44 h40 l-3 -9 h-34 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M45 35 v-5 h10 v5');
+var BELL = '<path d="M38 45 q3 -3 3 -9 a9 9 0 0 1 18 0 q0 6 3 9 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/><circle cx="50" cy="23" r="3" class="egg"/>';
+var HOOVER = '<path d="M27 78 a23 10 0 0 1 46 0 v5 a23 8 0 0 1 -46 0 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M27 78 a23 8 0 0 0 46 0') + '<circle cx="50" cy="79" r="2.6" fill="#FF9DB0" stroke="#2E2A50" stroke-width="1.6"/>';
 var ICON = {
   home:    icon(C.sky, HOUSE),
   bins:    icon(C.green, LID + FACE),
@@ -474,6 +487,11 @@ var ICON = {
   electricity: icon(C.gold, BOLT + FACE),
   gas:     icon(C.coral, FLAME + FACE),
   water:   icon(C.sky, DROP + FACE),
+  door:    icon(C.sky, BELL + FACE),
+  ringing: icon(C.coral, BELL + ln('M30 30 q-5 6 -2 13 M70 30 q5 6 2 13') + EYES + '<circle cx="50" cy="67" r="4" class="nv"/>' + BLUSH),
+  hoover:  icon(C.green, HOOVER + FACE),
+  hooverSleep: icon(C.lilac, HOOVER + SLEEP + SMILE + BLUSH),
+  hooverSad: icon(C.coral, HOOVER + EYES + WORRY + BLUSH),
   device:  icon(C.lilac, ln('M50 25 v-8 M50 17 h0.1 M42 18 q8 -8 16 0') + FACE)
 };
 
@@ -545,6 +563,9 @@ function draw() {
   drawWeather();
   put('s-bins', binsCard());
   put('s-price', priceCard());
+  put('s-door', doorCard());
+  put('s-hoover', hooverCard());
+  showRing();
   put('s-meters', metersCard());
   put('s-bank', bankCard());
   drawOthers();
@@ -631,6 +652,79 @@ function priceCard() {
     '<div class="row"><div class="big">' + escHtml(val(POWER.now)) + '<span style="font-size:17px"> c/kWh</span></div><div class="grow soft" style="text-align:right;font-size:13px">Average today<br>' + escHtml(val(POWER.avg)) + ' c</div></div>' +
     priceBars(POWER.hourly, 'Today', new Date().getHours()) + priceBars(POWER.tomorrow, 'Tomorrow', -1) +
     '<div class="note"><span class="key" style="margin-left:0;background:' + C.navy + '"></span>now<span class="key" style="background:' + C.good + '"></span>cheap<span class="key" style="background:' + C.bad + '"></span>dear. Market price, before VAT and grid fees.</div></div>';
+}
+
+/* ── Doorbell ── */
+var BELL_PIC = 'image.doorbell_last_event';
+var SEEN = { person:'Someone at the door', package:'Package', pet:'A pet', vehicle:'A car', motion:'Movement' };
+function on(eid) { return !!states[eid] && states[eid].state === 'on'; }
+function whenText(iso) {
+  var d = new Date(iso), gap = todayNumber() - Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  return (gap === 0 ? 'today' : gap === 1 ? 'yesterday' : DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3)) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+}
+// Home Assistant changes the picture address whenever it has a new picture
+function visitorPic() {
+  var e = states[BELL_PIC], src = e && val(BELL_PIC) !== '—' && e.attributes && e.attributes.entity_picture;
+  return src ? '<img class="visitor" alt="" onerror="this.style.display=\'none\'" src="' + escAttr(src + (src.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(e.state)) + '">' : '';
+}
+function battTag(eid, charging) {
+  var n = parseFloat(val(eid));
+  return isNaN(n) ? '' : tag((charging ? '⚡ ' : '') + Math.round(n) + '%', n <= 20 ? C.bad : n <= 40 ? C.gold : C.green);
+}
+function doorCard() {
+  var info = states['sensor.doorbell_info'];
+  if (!info) return '';
+  var title = head(on('binary_sensor.doorbell_ringing') ? ICON.ringing : ICON.door, 'Front door', '門鐘', battTag('sensor.doorbell_battery', on('binary_sensor.doorbell_charging')));
+  if (info.state === 'unavailable') return '<div class="card">' + title + '<div class="soft">Doorbell not answering right now.</div></div>';
+  var rang = val('event.doorbell_doorbell'), seen = val('event.doorbell_detection'), h = '';
+  if (rang !== '—') h += '<div style="margin-top:9px">Last ring ' + whenText(rang) + '</div>';
+  if (seen !== '—') {
+    var kind = (states['event.doorbell_detection'].attributes || {}).event_type;
+    h += '<div class="soft" style="font-size:14px;margin-top:4px">' + escHtml(SEEN[kind] || String(kind || 'Movement').replace(/_/g, ' ')) + ', ' + whenText(seen) + '</div>';
+  }
+  return '<div class="card">' + title + visitorPic() + (h || '<div class="soft" style="font-size:14px;margin-top:9px">No rings since the doorbell was connected</div>') + '</div>';
+}
+// Big pop-up while the bell is ringing: Home Assistant clears it after 30 seconds
+var ringHidden = false;
+function showRing() {
+  var now = on('binary_sensor.doorbell_ringing');
+  if (!now) ringHidden = false;
+  var show = now && !ringHidden;
+  // The picture arrives a little after the ring: never show the previous visitor as this one
+  var pic = states[BELL_PIC], fresh = show && pic && new Date(pic.state).getTime() > new Date(states['binary_sensor.doorbell_ringing'].last_changed).getTime() - 10000;
+  if (show) put('ring', '<div class="card">' + ICON.ringing + '<div style="font-size:34px">Ding dong!</div><div class="cn" style="font-size:16px;margin-bottom:10px">有人撳門鐘</div>' + (fresh ? visitorPic() : '<div class="soft">Picture on its way</div>') + '<div class="note">Tap to close</div></div>');
+  document.getElementById('ring').style.display = show ? 'block' : 'none';
+}
+function hideRing() { ringHidden = true; showRing(); }
+
+/* ── Hoover ── */
+var HOOVER_EID = 'vacuum.hallway_eufy_omni_c20', HOOVER_S = 'sensor.hallway_eufy_omni_c20_';
+var HOOVER_SAYS = { cleaning:['Cleaning','打掃中'], docked:['Resting at home','休息中'], returning:['Going home','回家中'], paused:['Paused','暫停'], idle:['Waiting','等待中'], error:['Needs help!','需要幫忙'] };
+function hooverCard() {
+  var e = states[HOOVER_EID];
+  if (!e) return '';
+  var st = e.state, says = HOOVER_SAYS[st] || ['Not answering', '沒有回應'], oops = val(HOOVER_S + 'error_message');
+  if (oops === '—') oops = '';
+  var pic = oops || st === 'error' ? ICON.hooverSad : st === 'docked' || !HOOVER_SAYS[st] ? ICON.hooverSleep : ICON.hoover;
+  var h = '<div class="card">' + head(pic, 'Hoover', '吸塵機械人', battTag(HOOVER_S + 'battery', on('binary_sensor.hallway_eufy_omni_c20_charging')));
+  h += '<div style="font-size:25px">' + says[0] + ' <span class="cn">' + says[1] + '</span></div>';
+  if (oops) h += '<div style="background:' + C.coral + ';border:2px solid #2E2A50;border-radius:13px;padding:6px 11px;margin-top:8px;font-size:15px">' + escHtml(oops.charAt(0).toUpperCase() + oops.slice(1).toLowerCase()) + '</div>';
+  var area = parseFloat(val(HOOVER_S + 'cleaning_area')), dock = val(HOOVER_S + 'dock_status');
+  if (area > 0) h += '<div class="soft" style="font-size:14px;margin-top:6px">' + (st === 'cleaning' ? 'Done so far: ' : 'Last clean: ') + nice(area) + ' m²</div>';
+  if (dock !== '—' && dock !== 'Idle') h += '<div class="soft" style="font-size:14px;margin-top:6px">Dock: ' + escHtml(dock) + '</div>';
+  if (!HOOVER_SAYS[st]) return h + '</div>';
+  h += '<div class="row acts" style="margin:0 -4px">';
+  if (st === 'cleaning' || st === 'returning') h += hooverButton('pause', 'Pause', C.gold);
+  else h += hooverButton('start', st === 'paused' ? 'Carry on' : 'Start', C.green);
+  if (st !== 'docked' && st !== 'returning') h += hooverButton('return_to_base', 'Go home', C.sky);
+  return h + '</div></div>';
+}
+function hooverButton(service, label, colour) { return '<button class="btn" style="background:' + colour + '" onclick="hoover(this,\'' + service + '\')">' + label + '</button>'; }
+function hoover(button, service) {
+  if (!ws || ws.readyState !== 1) { setStatus('Not connected. Try again soon.'); return; }
+  ws.send(JSON.stringify({ id: msgId++, type: 'call_service', domain: 'vacuum', service: service, service_data: { entity_id: HOOVER_EID } }));
+  button.disabled = true;
+  setTimeout(function() { button.disabled = false; }, 8000);
 }
 
 /* ── Meters: weekly readings typed in by hand ── */

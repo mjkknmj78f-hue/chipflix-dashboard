@@ -1,0 +1,36 @@
+# Telegram message when the hoover reports a problem. Plain rules only, no AI involved.
+rest_command:
+  hoover_telegram:
+    url: !secret hoover_telegram_url
+    method: post
+    content_type: "application/json"
+    payload: "{{ {'text': message} | to_json }}"
+
+automation:
+  - id: hoover_problem_telegram
+    alias: Hoover problem to Telegram
+    mode: queued
+    triggers:
+      # 15 seconds, so a snag it frees itself from stays quiet
+      - trigger: state
+        entity_id: sensor.hallway_eufy_omni_c20_error_message
+        not_to: ["", "unknown", "unavailable"]
+        for: "00:00:15"
+      # Stopped with an error but no reason given
+      - trigger: state
+        entity_id: vacuum.hallway_eufy_omni_c20
+        to: error
+        for: "00:00:30"
+    variables:
+      reason: "{{ states('sensor.hallway_eufy_omni_c20_error_message') }}"
+      known: "{{ reason not in ['', 'unknown', 'unavailable'] }}"
+      battery: "{{ states('sensor.hallway_eufy_omni_c20_battery') }}"
+    conditions:
+      - "{{ trigger.entity_id.startswith('sensor.') or not known }}"
+    actions:
+      - action: rest_command.hoover_telegram
+        data:
+          message: >-
+            🧹 Hoover needs help: {{ reason | capitalize if known else 'it stopped but did not say why' }}.
+            {%- if battery | is_number %} Battery {{ battery | int }}%.{% endif %}
+            Press Find me on the iPad to make it beep.

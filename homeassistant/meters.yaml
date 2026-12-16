@@ -8,7 +8,7 @@ script:
     mode: queued
     fields:
       action: {description: "add or undo", required: true}
-      meter: {description: "electricity, gas or water", required: true}
+      meter: {description: "electricity, gas, water or garden", required: true}
       value: {description: "The number on the meter (for add)"}
     sequence:
       - action: shell_command.meter_reading
@@ -29,4 +29,4 @@ command_line:
       command: "python3 /config/meters.py show"
       scan_interval: 3600
       value_template: "{{ value_json.count }}"
-      json_attributes: [electricity, gas, water]
+      json_attributes: [electricity, gas, water, garden]

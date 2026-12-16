@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meters">
+<link rel="apple-touch-icon" href="meters.png">
+<title>Meters</title>
+<!-- Phone page for weekly meter readings. iOS "Scan Text" reads the meter through the
+     camera straight into the text box, so nothing is sent to any outside service. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #FCE85B; color: #2E2A50; font: 700 17px/1.35 ui-rounded, "SF Pro Rounded", "PingFang HK", sans-serif; padding: calc(16px + env(safe-area-inset-top)) 16px 40px; max-width: 480px; margin: 0 auto; }
+h1 { font-size: 32px; line-height: 1.1; margin: 4px 2px 14px; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.card { background: #FFFDF4; border: 2.5px solid #2E2A50; border-radius: 24px; box-shadow: 0 5px 0 #2E2A50; padding: 14px 16px; margin-bottom: 16px; width: 100%; text-align: left; }
+.meter { display: flex; align-items: center; gap: 13px; }
+.meter svg { width: 62px; height: 62px; flex: none; }
+.egg { fill: #FFFDF4; stroke: #2E2A50; stroke-width: 2.6; stroke-linejoin: round; }
+.ln { fill: none; stroke: #2E2A50; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.nv { fill: #2E2A50; } .cheek { fill: #FF9DB0; }
+.soft { color: #6E6A8C; font-size: 14px; }
+.cn { font-size: 13px; opacity: .65; }
+input { width: 100%; font: inherit; font-size: 24px; padding: 13px 15px; background: #fff; color: inherit; border: 2.5px solid #2E2A50; border-radius: 16px; margin: 10px 0; }
+#big { font-size: 42px; text-align: center; line-height: 1.2; margin: 8px 0 2px; }
+#msg, #oops { text-align: center; min-height: 24px; font-size: 15px; } .bad { color: #B3213F; }
+.btn { border: 2.5px solid #2E2A50; border-radius: 99px; box-shadow: 0 4px 0 #2E2A50; background: #BFE3C6; padding: 13px; width: 100%; margin-top: 12px; }
+.btn:disabled { opacity: .45; }
+.plain { background: none; border: 0; width: 100%; padding: 14px; text-decoration: underline; font-size: 15px; }
+ol { margin: 4px 0 0 22px; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1 id="title">Meters</h1>
+<div id="login" class="card" hidden>
+  <div>Home Assistant login</div>
+  <input id="user" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off">
+  <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+  <div id="oops" class="bad"></div>
+  <button class="btn" id="enter">Come in ♥</button>
+</div>
+<div id="list" hidden></div>
+<div id="one" hidden>
+  <div class="card">
+    <div class="meter"><span id="pic"></span><div><div id="name" style="font-size:21px"></div><div id="last" class="soft"></div></div></div>
+    <input id="num" type="text" inputmode="decimal" autocomplete="off" placeholder="Tap here, then Scan Text">
+    <div id="big"></div>
+    <div id="msg"></div>
+    <button class="btn" id="save">Save</button>
+    <button class="plain" id="back">Back</button>
+  </div>
+  <div class="card soft"><ol><li>Tap the box, then tap it again.</li><li>Pick <b>Scan Text</b> (it may be under <b>AutoFill</b>).</li><li>Hold close, so only the number row shows. Tap <b>insert</b>.</li><li>Check the big number, then Save.</li></ol></div>
+</div>
+<script>
+var EGG_D = 'M50 25 C34 25 27 45 27 59 C27 74 38 83 50 83 C62 83 73 74 73 59 C73 45 66 25 50 25 Z';
+var EGG = '<path class="egg" d="' + EGG_D + '"/>';
+var EYES = '<circle cx="43" cy="57" r="2.6" class="nv"/><circle cx="57" cy="57" r="2.6" class="nv"/>';
+var BLUSH = '<circle cx="38" cy="63" r="3" class="cheek"/><circle cx="62" cy="63" r="3" class="cheek"/>';
+var SMILE = '<path class="ln" d="M44 64 Q50 70 56 64"/>';
+var FACE = EYES + SMILE + BLUSH;
+function ln(d, more) { return '<path class="ln" d="' + d + '"' + (more || '') + '/>'; }
+function icon(tint, inner) {
+  return '<svg viewBox="0 0 100 100"><circle cx="50" cy="51" r="46" fill="' + tint + '" stroke="#2E2A50" stroke-width="3.2"/>' +
+    '<circle cx="50" cy="51" r="40.5" fill="none" stroke="#2E2A50" stroke-width="1.3"/>' + EGG + inner + '</svg>';
+}
+var BOLT = '<path d="M53 27 l-10 13 h7 l-3 10 l11 -14 h-7 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var FLAME = '<path d="M50 24 c8 8 11 13 9 19 c-2 6 -16 6 -18 0 c-1 -5 3 -7 4 -11 c3 2 4 3 4 5 c2 -4 2 -8 1 -13 Z" fill="#FF9DB0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var DROP = '<path d="M50 25 c7 9 10 13 9 18 c-2 7 -16 7 -18 0 c-1 -5 2 -9 9 -18 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var SPROUT = ln('M50 46 v-14') + '<path d="M50 34 q-2 -11 -15 -10 q1 12 15 10 Z M50 31 q2 -11 15 -10 q-1 12 -15 10 Z" fill="#8FD3A0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var METERS = {
+  gas: { en: 'Gas', cn: '煤氣', unit: 'm³', wheels: 3, pic: icon('#FFC6C1', FLAME + FACE) },
+  water: { en: 'House water', cn: '屋企水', unit: 'm³', wheels: 3, pic: icon('#B7D8F5', DROP + FACE) },
+  garden: { en: 'Garden water', cn: '花園水', unit: 'm³', wheels: 3, pic: icon('#BFE3C6', SPROUT + FACE) },
+  electricity: { en: 'Electricity', cn: '電', unit: 'kWh', wheels: 0, pic: icon('#FFDD8C', BOLT + FACE) }
+};
+var $ = function(id) { return document.getElementById(id); };
+var CLIENT = location.origin + '/', KEY = 'phone_meters_refresh', access = null, rows = {}, meter = null, sure = null;
+
+function show(id) { ['login', 'list', 'one'].forEach(function(x) { $(x).hidden = x !== id; }); $('title').hidden = id === 'one'; }
+function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dayNo(iso) { return Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5); }
+
+// All three house meters have 5 whole digits and 3 decimals. A scan often loses the comma,
+// so 8 digits in a row means the last 3 are decimals.
+function parse(text, wheels) {
+  var t = text.trim().replace(/[oOQ]/g, '0').replace(/m[³3]?.*$/i, '').replace(/\s+/g, '');
+  var m = t.match(/^0*(\d+)[.,](\d+)$/);
+  if (m) return parseFloat(m[1] + '.' + m[2]);
+  if (!/^\d+$/.test(t)) return NaN;
+  return wheels && t.length === 5 + wheels ? parseInt(t, 10) / Math.pow(10, wheels) : parseInt(t, 10);
+}
+// null when fine, otherwise what looks wrong. Today's reading gets replaced, so compare with the one before.
+function doubt(value, list) {
+  var past = list.filter(function(r) { return r[0] !== isoDay(new Date()); }), last = past[past.length - 1], prev = past[past.length - 2];
+  if (!last) return null;
+  if (value < last[1]) return { stop: true, text: 'Lower than last time (' + last[1] + ')' };
+  var used = value - last[1], days = Math.max(1, dayNo(isoDay(new Date())) - dayNo(last[0]));
+  var usual = prev ? (last[1] - prev[1]) / Math.max(1, dayNo(last[0]) - dayNo(prev[0])) * days : null;
+  if (usual !== null ? used > usual * 4 + 5 : used > 20 * days) return { text: 'That is ' + Math.round(used) + ' more than last time. Right?' };
+  return null;
+}
+
+function api(path, body) {
+  return fetch(path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+}
+function form(data) { return fetch('/auth/token', { method: 'POST', body: new URLSearchParams(data) }); }
+async function refresh() {
+  var r = await form({ grant_type: 'refresh_token', refresh_token: localStorage.getItem(KEY), client_id: CLIENT });
+  if (r.status === 400) { localStorage.removeItem(KEY); show('login'); return false; }
+  if (!r.ok) throw new Error('offline');
+  access = (await r.json()).access_token;
+  return true;
+}
+async function load() {
+  if (!localStorage.getItem(KEY)) { show('login'); return; }
+  try {
+    if (!await refresh()) return;
+    var r = await api('/api/states/sensor.meter_readings');
+    if (!r.ok) throw new Error('offline');
+    rows = (await r.json()).attributes || {};
+    draw();
+  } catch (e) { show('list'); $('list').innerHTML = '<div class="card">Cannot reach home. Use home Wi-Fi or Tailscale.<button class="btn" onclick="load()">Try again</button></div>'; }
+}
+function draw() {
+  show('list');
+  $('list').innerHTML = Object.keys(METERS).map(function(m) {
+    var list = rows[m] || [], last = list[list.length - 1], left = last ? 7 - (dayNo(isoDay(new Date())) - dayNo(last[0])) : null;
+    var when = !last ? 'No reading yet' : left <= 0 ? 'Read me today' : left === 7 ? 'Done today ♥' : 'Next in ' + left + (left === 1 ? ' day' : ' days');
+    return '<button class="card meter" onclick="openMeter(\'' + m + '\')"' + (last && left <= 0 ? ' style="background:#FFDD8C"' : '') + '>' + METERS[m].pic + '<span><span style="font-size:20px">' + METERS[m].en + ' <span class="cn">' + METERS[m].cn + '</span></span><br><span class="soft">' + when + (last ? ', last ' + Number(last[1]) : '') + '</span></span></button>';
+  }).join('');
+}
+function openMeter(m) {
+  meter = m; sure = null;
+  var list = rows[m] || [], last = list[list.length - 1];
+  $('pic').innerHTML = METERS[m].pic; $('name').textContent = METERS[m].en;
+  $('last').textContent = last ? 'Last: ' + last[1] + ' on ' + last[0] : 'First reading';
+  $('num').value = ''; check(); show('one'); scrollTo(0, 0);
+}
+function say(text, bad) { $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; }
+function check() {
+  var v = parse($('num').value, METERS[meter].wheels), d = isNaN(v) ? null : doubt(v, rows[meter] || []);
+  sure = null;
+  $('big').textContent = isNaN(v) ? '—' : v + ' ' + METERS[meter].unit;
+  $('save').textContent = 'Save'; $('save').disabled = isNaN(v) || !!(d && d.stop);
+  say(isNaN(v) ? ($('num').value ? 'Could not read that. Fix it or scan again.' : '') : d ? d.text : '', true);
+}
+async function save() {
+  var v = parse($('num').value, METERS[meter].wheels), d = doubt(v, rows[meter] || []);
+  if (isNaN(v) || (d && d.stop)) return;
+  if (d && sure !== v) { sure = v; $('save').textContent = 'Yes, save it'; return; }
+  $('save').disabled = true; say('Saving…');
+  try {
+    if (!await refresh()) return;
+    var r = await api('/api/services/script/meter_reading?return_response', { action: 'add', meter: meter, value: String(v) });
+    if (!r.ok) throw new Error('failed');
+    var out = JSON.parse((await r.json()).service_response.stdout);
+    if (!out.ok) { say(out.error || 'Could not save it.', true); $('save').disabled = false; return; }
+    say('Saved ♥'); setTimeout(load, 900);
+  } catch (e) { say('Could not save. Check Wi-Fi and look at the last reading before trying again.', true); $('save').disabled = false; }
+}
+async function login() {
+  $('enter').disabled = true; $('oops').textContent = '';
+  var post = async function(path, body) { return (await fetch(path, { method: 'POST', body: JSON.stringify(body) })).json(); };
+  try {
+    var flow = await post('/auth/login_flow', { handler: ['homeassistant', null], client_id: CLIENT, redirect_uri: CLIENT });
+    var res = await post('/auth/login_flow/' + flow.flow_id, { username: $('user').value.trim(), password: $('pass').value, client_id: CLIENT });
+    if (!res.result || res.type !== 'create_entry') $('oops').textContent = 'Wrong username or password.';
+    else {
+      var t = await (await form({ grant_type: 'authorization_code', code: res.result, client_id: CLIENT })).json();
+      if (!t.refresh_token) throw new Error('no token');
+      localStorage.setItem(KEY, t.refresh_token); $('pass').value = ''; load();
+    }
+  } catch (e) { $('oops').textContent = 'Cannot reach home right now.'; }
+  $('enter').disabled = false;
+}
+$('num').addEventListener('input', check);
+$('save').onclick = save; $('back').onclick = draw; $('enter').onclick = login;
+$('pass').addEventListener('keydown', function(e) { if (e.key === 'Enter') login(); });
+document.addEventListener('visibilitychange', function() { if (!document.hidden && !$('list').hidden) load(); });
+if (!window.TEST) load();
+</script>
+</body>
+</html>

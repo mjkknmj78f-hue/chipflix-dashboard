@@ -12,7 +12,7 @@ import json
 import os
 import sys
 
-METERS = ("electricity", "gas", "water")
+METERS = ("electricity", "gas", "water", "garden")
 STORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "meters.json")
 
 

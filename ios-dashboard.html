@@ -112,7 +112,7 @@
       margin: 5px 5px 8px; padding: 10px 12px; text-align: left; cursor: pointer;
     }
     .tile:active { -webkit-transform: translateY(3px); transform: translateY(3px); box-shadow: 0 1px 0 #2E2A50; }
-    .meter { -webkit-flex: 1 1 200px; flex: 1 1 200px; }
+    .meter { -webkit-flex: 1 1 400px; flex: 1 1 400px; }
     .meter svg { width: 52px; height: 52px; margin-right: 9px; -webkit-flex: none; flex: none; }
     .meter .use { font-size: 25px; line-height: 1.1; margin-top: 8px; }
     .meter .bars { height: 34px; }
@@ -474,6 +474,7 @@ var HOUSE = ln('M40 60 v-9 l10 -8 l10 8 v9', ' fill="#FFFDF4"') + ln('M47 60 v-6
 var BOLT = '<path d="M53 27 l-10 13 h7 l-3 10 l11 -14 h-7 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var FLAME = '<path d="M50 24 c8 8 11 13 9 19 c-2 6 -16 6 -18 0 c-1 -5 3 -7 4 -11 c3 2 4 3 4 5 c2 -4 2 -8 1 -13 Z" fill="#FF9DB0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var DROP = '<path d="M50 25 c7 9 10 13 9 18 c-2 7 -16 7 -18 0 c-1 -5 2 -9 9 -18 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var SPROUT = ln('M50 46 v-14') + '<path d="M50 34 q-2 -11 -15 -10 q1 12 15 10 Z M50 31 q2 -11 15 -10 q-1 12 -15 10 Z" fill="#8FD3A0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var LID = '<path d="M30 44 h40 l-3 -9 h-34 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M45 35 v-5 h10 v5');
 var BELL = '<path d="M38 45 q3 -3 3 -9 a9 9 0 0 1 18 0 q0 6 3 9 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/><circle cx="50" cy="23" r="3" class="egg"/>';
 var HOOVER = '<path d="M27 78 a23 10 0 0 1 46 0 v5 a23 8 0 0 1 -46 0 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M27 78 a23 8 0 0 0 46 0') + '<circle cx="50" cy="79" r="2.6" fill="#FF9DB0" stroke="#2E2A50" stroke-width="1.6"/>';
@@ -489,6 +490,7 @@ var ICON = {
   electricity: icon(C.gold, BOLT + FACE),
   gas:     icon(C.coral, FLAME + FACE),
   water:   icon(C.sky, DROP + FACE),
+  garden:  icon(C.green, SPROUT + FACE),
   door:    icon(C.sky, BELL + FACE),
   ringing: icon(C.coral, BELL + ln('M30 30 q-5 6 -2 13 M70 30 q5 6 2 13') + EYES + '<circle cx="50" cy="67" r="4" class="nv"/>' + BLUSH),
   hoover:  icon(C.green, HOOVER + FACE),
@@ -766,7 +768,8 @@ var METER_EID = 'sensor.meter_readings';
 var METERS = {
   electricity: { en:'Electricity', cn:'電', unit:'kWh', tint:C.gold },
   gas:         { en:'Gas', cn:'煤氣', unit:'m³', tint:C.coral },
-  water:       { en:'Water', cn:'水', unit:'m³', tint:C.sky }
+  water:       { en:'House water', cn:'屋企水', unit:'m³', tint:C.sky },
+  garden:      { en:'Garden water', cn:'花園水', unit:'m³', tint:C.green }
 };
 function readings(m) {
   var e = states[METER_EID];

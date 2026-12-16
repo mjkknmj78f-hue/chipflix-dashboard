@@ -1,0 +1,20 @@
+# Live doorbell video for the iPad, and a fresh picture whenever the bell rings.
+camera:
+  - platform: doorbell_live
+    url: !secret doorbell_stream_url
+
+automation:
+  - id: doorbell_ring_picture
+    alias: Doorbell picture on ring
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: event.doorbell_doorbell
+        not_to: ["unavailable", "unknown"]
+    conditions:
+      # Home Assistant restores the last ring when it starts: only react to a new one
+      - "{{ (now() - as_datetime(trigger.to_state.state)).total_seconds() < 30 }}"
+    actions:
+      - action: button.press
+        target: {entity_id: button.doorbell_take_screenshot}

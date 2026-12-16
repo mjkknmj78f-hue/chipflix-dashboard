@@ -142,8 +142,10 @@
     .acts .btn { -webkit-flex: 1 1 0; flex: 1 1 0; margin: 14px 4px 4px; padding: 8px 4px; }
     #ring { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(46,42,80,.55); z-index: 8; overflow: auto; }
     #ring .card { width: 560px; max-width: 94%; margin: 30px auto; background: #FFDD8C; text-align: center; }
-    #ring .visitor { height: 330px; }
-    #ring svg { width: 110px; height: 110px; margin: 0 auto 4px; }
+    #ring-view { position: relative; height: 400px; background: #2E2A50; color: #FFFDF4; border: 2.5px solid #2E2A50; border-radius: 18px; overflow: hidden; }
+    #ring-view p { position: absolute; left: 0; right: 0; top: 180px; }
+    #ring-view img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+    #ring svg { width: 84px; height: 84px; margin: 0 auto 4px; }
 
     /* Meter keypad */
     #pad { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(46,42,80,.55); z-index: 9; overflow: auto; }
@@ -207,7 +209,7 @@
   <button id="pad-undo" onclick="undoReading()" style="background:none;border:0;margin-top:14px;font-size:13px;text-decoration:underline"></button>
 </div></div>
 
-<div id="ring" onclick="hideRing()"></div>
+<div id="ring" onclick="closeDoor()"></div>
 
 <div id="status"></div>
 
@@ -565,7 +567,7 @@ function draw() {
   put('s-price', priceCard());
   put('s-door', doorCard());
   put('s-hoover', hooverCard());
-  showRing();
+  checkRing();
   put('s-meters', metersCard());
   put('s-bank', bankCard());
   drawOthers();
@@ -655,17 +657,17 @@ function priceCard() {
 }
 
 /* ── Doorbell ── */
-var BELL_PIC = 'image.doorbell_last_event';
+var DOOR_PIC = 'image.doorbell_last_screen', DOOR_LIVE = 'camera.doorbell_live', RING = 'event.doorbell_doorbell';
 var SEEN = { person:'Someone at the door', package:'Package', pet:'A pet', vehicle:'A car', motion:'Movement' };
 function on(eid) { return !!states[eid] && states[eid].state === 'on'; }
 function whenText(iso) {
   var d = new Date(iso), gap = todayNumber() - Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
   return (gap === 0 ? 'today' : gap === 1 ? 'yesterday' : DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3)) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
 }
-// Home Assistant changes the picture address whenever it has a new picture
-function visitorPic() {
-  var e = states[BELL_PIC], src = e && val(BELL_PIC) !== '—' && e.attributes && e.attributes.entity_picture;
-  return src ? '<img class="visitor" alt="" onerror="this.style.display=\'none\'" src="' + escAttr(src + (src.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(e.state)) + '">' : '';
+// The last picture taken by a ring or a live look. Its state is the time it was taken.
+function doorPic() {
+  var e = states[DOOR_PIC], src = e && val(DOOR_PIC) !== '—' && e.attributes && e.attributes.entity_picture;
+  return src ? '<img class="visitor" alt="" onerror="this.style.display=\'none\'" src="' + escAttr(src + (src.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(e.state)) + '"><div class="soft" style="font-size:13px;margin-top:5px">Picture from ' + whenText(e.state) + '</div>' : '';
 }
 function battTag(eid, charging) {
   var n = parseFloat(val(eid));
@@ -674,31 +676,58 @@ function battTag(eid, charging) {
 function doorCard() {
   var info = states['sensor.doorbell_info'];
   if (!info) return '';
-  var title = head(on('binary_sensor.doorbell_ringing') ? ICON.ringing : ICON.door, 'Front door', '門鐘', battTag('sensor.doorbell_battery', on('binary_sensor.doorbell_charging')));
+  var title = head(ICON.door, 'Front door', '門鐘', battTag('sensor.doorbell_battery', on('binary_sensor.doorbell_charging')));
   if (info.state === 'unavailable') return '<div class="card">' + title + '<div class="soft">Doorbell not answering right now.</div></div>';
-  var rang = val('event.doorbell_doorbell'), seen = val('event.doorbell_detection'), h = '';
+  var rang = val(RING), seen = val('event.doorbell_detection'), h = '';
   if (rang !== '—') h += '<div style="margin-top:9px">Last ring ' + whenText(rang) + '</div>';
   if (seen !== '—') {
     var kind = (states['event.doorbell_detection'].attributes || {}).event_type;
     h += '<div class="soft" style="font-size:14px;margin-top:4px">' + escHtml(SEEN[kind] || String(kind || 'Movement').replace(/_/g, ' ')) + ', ' + whenText(seen) + '</div>';
   }
-  return '<div class="card">' + title + visitorPic() + (h || '<div class="soft" style="font-size:14px;margin-top:9px">No rings since the doorbell was connected</div>') + '</div>';
+  return '<div class="card">' + title + doorPic() + (h || '<div class="soft" style="font-size:14px;margin-top:9px">No rings since the doorbell was connected</div>') +
+    '<div class="row acts" style="margin:0 -4px"><button class="btn" style="background:' + C.sky + '" onclick="openDoor(false)">Look outside</button></div></div>';
 }
-// Big pop-up while the bell is ringing: Home Assistant clears it after 30 seconds
-var ringHidden = false;
-function showRing() {
-  var now = on('binary_sensor.doorbell_ringing');
-  if (!now) ringHidden = false;
-  var show = now && !ringHidden;
-  // The picture arrives a little after the ring: never show the previous visitor as this one
-  var pic = states[BELL_PIC], fresh = show && pic && new Date(pic.state).getTime() > new Date(states['binary_sensor.doorbell_ringing'].last_changed).getTime() - 10000;
-  if (show) put('ring', '<div class="card">' + ICON.ringing + '<div style="font-size:34px">Ding dong!</div><div class="cn" style="font-size:16px;margin-bottom:10px">有人撳門鐘</div>' + (fresh ? visitorPic() : '<div class="soft">Picture on its way</div>') + '<div class="note">Tap to close</div></div>');
-  document.getElementById('ring').style.display = show ? 'block' : 'none';
+// Live view, opened by a ring or by the button. The server ends each video after a minute
+// to save the doorbell battery, so the pop-up closes then too.
+var DOOR_MS = 60000, lastRing = null, doorTimer = null, doorSince = 0;
+function checkRing() {
+  var e = states[RING];
+  if (!e || e.state === 'unavailable') return;
+  var ring = e.state, isNew = lastRing !== null && ring !== lastRing && ring !== 'unknown';
+  lastRing = ring;
+  // Every press counts, even while Home Assistant still shows the bell as ringing.
+  // After a lost connection, an old ring must not pop up.
+  if (isNew && todayNumber() - dayNumber(ring.slice(0, 10)) <= 1 && Math.abs(Date.now() - new Date(ring).getTime()) < 120000) openDoor(true);
 }
-function hideRing() { ringHidden = true; showRing(); }
+function openDoor(rang) {
+  var box = document.getElementById('ring'), cam = states[DOOR_LIVE], key = cam && cam.attributes && cam.attributes.access_token;
+  var playing = box.style.display === 'block' && Date.now() - doorSince < 25000;
+  if (playing && !rang) return;
+  if (playing) { document.getElementById('ring-title').textContent = 'Ding dong!'; return; }
+  stopVideo();
+  box.innerHTML = '<div class="card">' + (rang ? ICON.ringing : ICON.door) + '<div id="ring-title" style="font-size:30px">' + (rang ? 'Ding dong!' : 'Front door') + '</div><div class="cn" style="font-size:16px;margin-bottom:10px">' + (rang ? '有人撳門鐘' : '門外') + '</div>' +
+    '<div id="ring-view"><p id="ring-note">' + (key ? 'Waking the camera…' : 'Video not available') + '</p></div><div class="note">Tap to close</div></div>';
+  box.style.display = 'block';
+  doorSince = Date.now();
+  if (key) {
+    var img = document.createElement('img');
+    img.id = 'ring-video'; img.alt = '';
+    img.onerror = function() { img.style.display = 'none'; var n = document.getElementById('ring-note'); if (n) n.textContent = 'No video this time'; };
+    img.src = '/api/camera_proxy_stream/' + DOOR_LIVE + '?token=' + encodeURIComponent(key) + '&t=' + doorSince;
+    document.getElementById('ring-view').appendChild(img);
+  }
+  doorTimer = setTimeout(closeDoor, DOOR_MS);
+}
+// Emptying the address first makes old Safari drop the connection, which lets the camera sleep
+function stopVideo() {
+  clearTimeout(doorTimer);
+  var img = document.getElementById('ring-video');
+  if (img) { img.onerror = null; img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='; }
+}
+function closeDoor() { stopVideo(); document.getElementById('ring').style.display = 'none'; document.getElementById('ring').innerHTML = ''; }
 
 /* ── Hoover ── */
-var HOOVER_EID = 'vacuum.hallway_eufy_omni_c20', HOOVER_S = 'sensor.hallway_eufy_omni_c20_';
+var HOOVER_EID = 'vacuum.hallway_eufy_omni_c20', HOOVER_S = 'sensor.hallway_eufy_omni_c20_', HOOVER_FIND = 'switch.hallway_eufy_omni_c20_find_robot';
 var HOOVER_SAYS = { cleaning:['Cleaning','打掃中'], docked:['Resting at home','休息中'], returning:['Going home','回家中'], paused:['Paused','暫停'], idle:['Waiting','等待中'], error:['Needs help!','需要幫忙'] };
 function hooverCard() {
   var e = states[HOOVER_EID];
@@ -717,14 +746,19 @@ function hooverCard() {
   if (st === 'cleaning' || st === 'returning') h += hooverButton('pause', 'Pause', C.gold);
   else h += hooverButton('start', st === 'paused' ? 'Carry on' : 'Start', C.green);
   if (st !== 'docked' && st !== 'returning') h += hooverButton('return_to_base', 'Go home', C.sky);
+  h += '</div><div class="row acts" style="margin:0 -4px">';
+  h += on(HOOVER_FIND) ? '<button class="btn" style="background:' + C.bad + '" onclick="findHoover(this,false)">Found it, stop</button>' :
+    '<button class="btn" style="background:' + (oops || st === 'error' ? C.gold : C.pink) + '" onclick="findHoover(this,true)">Find me 🔊 搵我</button>';
   return h + '</div></div>';
 }
+function findHoover(button, start) { callHoover(button, 'switch', start ? 'turn_on' : 'turn_off', HOOVER_FIND); }
 function hooverButton(service, label, colour) { return '<button class="btn" style="background:' + colour + '" onclick="hoover(this,\'' + service + '\')">' + label + '</button>'; }
-function hoover(button, service) {
+function hoover(button, service) { callHoover(button, 'vacuum', service, HOOVER_EID); }
+function callHoover(button, domain, service, eid) {
   if (!ws || ws.readyState !== 1) { setStatus('Not connected. Try again soon.'); return; }
-  ws.send(JSON.stringify({ id: msgId++, type: 'call_service', domain: 'vacuum', service: service, service_data: { entity_id: HOOVER_EID } }));
+  ws.send(JSON.stringify({ id: msgId++, type: 'call_service', domain: domain, service: service, service_data: { entity_id: eid } }));
   button.disabled = true;
-  setTimeout(function() { button.disabled = false; }, 8000);
+  setTimeout(function() { button.disabled = false; }, 4000);
 }
 
 /* ── Meters: weekly readings typed in by hand ── */

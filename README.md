@@ -48,3 +48,8 @@ Two nginx reverse proxies on chipflix.local that sniff the User-Agent and route 
 - `homeassistant/meters.yaml` and `meters.py`: weekly gas, water and electricity readings typed in on the dashboard, stored in `/config/meters.json`. Load the YAML as a Home Assistant package.
 - `homeassistant/bms_cells.yaml`: one sensor per battery pack with single-cell voltages, balancing and estimated internal resistance, published by the battery tablet app (version 1.1 or later). Also a package.
 - The page uses the egg-family style of the ChipFlix homepage. It must stay ES5, without CSS variables, flex `gap` or grid, because iOS 12 and Android 4.3 tablets run it.
+
+## Very old computers (iMac G4)
+
+- `homeassistant/custom_components/mini_dashboard`: the same dashboard at `/mini` as plain HTML without scripts, built inside Home Assistant. Copy it to `/config/custom_components` and add `mini_dashboard:` to `configuration.yaml`.
+- It uses the browser's own password box, checked against the Home Assistant users. `nginx/ha-proxy.conf` sends PowerPC browsers there.

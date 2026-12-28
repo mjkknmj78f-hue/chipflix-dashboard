@@ -223,6 +223,40 @@ def price_bars(states, eid, label, mark):
     return f'<br>{label}{bars(heights)}<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>{hours}</tr></table>'
 
 
+def is_day_rate(t):
+    """Monday to Friday 7:00-23:00, an hour later in summer: the meter clock stays on winter time."""
+    summer = 1 if t.dst() else 0
+    return t.weekday() < 5 and 7 + summer <= t.hour < 23 + summer
+
+
+def rate_card(states, now):
+    s = states.get(METER_SENSOR)
+    rates = (s.attributes.get("rates") if s else None) or {}
+    if not rates.get("day") or not rates.get("night"):
+        return ""
+
+    def rate(t):  # cents per kWh
+        prices = rates["day" if is_day_rate(t) else "night"]
+        return 100 * ([p for start, p in prices if start <= t.date().isoformat()] or [prices[0][1]])[-1]
+
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    hours = [(midnight + datetime.timedelta(days=i // 24)).replace(hour=i % 24) for i in range(96)]
+    day = is_day_rate(now)
+    change = next(t for t in hours[now.hour + 1:] if is_day_rate(t) != day)
+    top = max(rate(t) for t in hours[:48])
+    axis = "".join(f'<td width="25%" class="cn">{h:02}:00</td>' for h in range(0, 24, 6))
+
+    def chart(label, part, mark):
+        heights = [(round(rate(t) / top * 55), NAVY if i == mark else BAD if is_day_rate(t) else GOOD) for i, t in enumerate(part)]
+        return f'<br>{label}{bars(heights)}<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>{axis}</tr></table>'
+
+    when = ("" if change.date() == now.date() else f"{change:%a} ") + f"{change:%H}:00"
+    body = f'<span class="big">{rate(now):.1f}</span> c/kWh &nbsp; <span class="soft">{"Cheap" if day else "Day"} rate starts {when}, {rate(change):.1f} c</span>'
+    body += chart("Today", hours[:24], now.hour) + chart("Tomorrow", hours[24:48], -1)
+    body += '<span class="cn">Dark is now, green is night and weekend, pink is day. With VAT. Not checked with our bill yet.</span>'
+    return card("Day and night rate", "日夜電價", body, tag("Day rate now", BAD) if day else tag("Cheap now", GREEN))
+
+
 def price_card(states, now):
     price = val(states, "sensor.power_price_now")
     if price is None:
@@ -232,7 +266,7 @@ def price_card(states, now):
     body = f'<span class="big">{esc(price)}</span> c/kWh &nbsp; <span class="soft">Average today {esc(average or "?")} c</span>'
     body += price_bars(states, "sensor.power_price_hourly_today", "Today", now.hour) + price_bars(states, "sensor.power_price_hourly_tomorrow", "Tomorrow", -1)
     body += '<span class="cn">Dark is now, green is cheap, pink is dear. Market price, before VAT and grid fees.</span>'
-    return card("Electricity price", "電價", body, tag(f"Cheapest {cheapest}", GREEN) if cheapest else "")
+    return card("Market price", "市場電價", body, tag(f"Cheapest {cheapest}", GREEN) if cheapest else "")
 
 
 def rang_lately(states, now):
@@ -393,7 +427,7 @@ def dashboard(states, forecast, now):
         top += (f'<table width="100%" border="0" cellspacing="0" cellpadding="12" style="background:{BAD};border:2px solid {NAVY}"><tr><td align="center">'
                 f'<span class="big">Ding dong!</span> {cn("有人撳門鐘")} <a href="/mini/door"><b class="mid">Look outside</b></a></td></tr></table><br>')
     left = door_card(states, now) + hoover_card(states) + house_card(states)
-    right = bins_card(states, now) + price_card(states, now) + meters_card(states, now)
+    right = bins_card(states, now) + rate_card(states, now) + price_card(states, now) + meters_card(states, now)
     return page("Home", f'{top}{weather_card(states, forecast, now)}<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>'
                 f'<td width="49%" valign="top">{left}</td><td width="2%">&nbsp;</td><td width="49%" valign="top">{right}</td></tr></table>{bank_card(states, now)}', refresh=True)
 

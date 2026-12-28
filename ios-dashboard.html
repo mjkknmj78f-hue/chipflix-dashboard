@@ -567,7 +567,7 @@ function draw() {
   tick();
   drawWeather();
   put('s-bins', binsCard());
-  put('s-price', priceCard());
+  put('s-price', rateCard() + priceCard());
   put('s-door', doorCard());
   put('s-hoover', hooverCard());
   checkRing();
@@ -651,9 +651,44 @@ function priceBars(eid, label, markHour) {
   for (i = 0; i < 24; i += 6) h += '<div>' + two(i) + ':00</div>';
   return h + '</div>';
 }
+/* Day and night rate. Day is Monday to Friday 7:00-23:00 in winter and 8:00-24:00 in summer,
+   because the meter clock stays on winter time. Everything else is the night rate. */
+function isDayRate(d) {
+  var summer = d.getTimezoneOffset() < new Date(d.getFullYear(), 0, 1).getTimezoneOffset() ? 1 : 0;
+  return d.getDay() > 0 && d.getDay() < 6 && d.getHours() >= 7 + summer && d.getHours() < 23 + summer;
+}
+function rateAt(d) {  // cents per kWh
+  var list = states[METER_EID].attributes.rates[isDayRate(d) ? 'day' : 'night'], p = list[0][1];
+  var iso = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  for (var i = 0; i < list.length; i++) if (list[i][0] <= iso) p = list[i][1];
+  return p * 100;
+}
+function hourOf(d, h) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h); }
+function rateBars(d, label, top, markHour) {
+  var h = '<div style="font-size:13px;margin-top:11px">' + label + '</div><div class="bars">', i;
+  for (i = 0; i < 24; i++) {
+    var t = hourOf(d, i);
+    h += '<div style="height:' + Math.round(rateAt(t) / top * 60) + 'px;background:' + (i === markHour ? C.navy : isDayRate(t) ? C.bad : C.good) + '"></div>';
+  }
+  h += '</div><div class="hours">';
+  for (i = 0; i < 24; i += 6) h += '<div>' + two(i) + ':00</div>';
+  return h + '</div>';
+}
+function rateCard() {
+  var e = states[METER_EID], r = e && e.attributes && e.attributes.rates;
+  if (!r || !r.day || !r.night) return '';
+  var now = new Date(), day = isDayRate(now), tomorrow = hourOf(now, 24), next = now, n = now.getHours(), top = 1, i;
+  do next = hourOf(now, ++n); while (isDayRate(next) === day);
+  for (i = 0; i < 48; i++) top = Math.max(top, rateAt(hourOf(now, i)));
+  return '<div class="card">' + head(day ? ICON.electricity : ICON.night, 'Day and night rate', '日夜電價', tag(day ? 'Day rate now' : 'Cheap now ♥', day ? C.bad : C.green)) +
+    '<div class="row"><div class="big">' + rateAt(now).toFixed(1) + '<span style="font-size:17px"> c/kWh</span></div><div class="grow soft" style="text-align:right;font-size:13px">' +
+    (day ? 'Cheap rate starts' : 'Day rate starts') + '<br>' + (next.getDay() === now.getDay() ? '' : DAYS[next.getDay()] + ' ') + two(next.getHours()) + ':00, ' + rateAt(next).toFixed(1) + ' c</div></div>' +
+    rateBars(now, 'Today', top, now.getHours()) + rateBars(tomorrow, 'Tomorrow', top, -1) +
+    '<div class="note"><span class="key" style="margin-left:0;background:' + C.navy + '"></span>now<span class="key" style="background:' + C.good + '"></span>night and weekend<span class="key" style="background:' + C.bad + '"></span>day. With VAT. Not checked with our bill yet.</div></div>';
+}
 function priceCard() {
   if (val(POWER.now) === '—') return '';
-  return '<div class="card">' + head(ICON.price, 'Electricity price', '電價', tag('Cheapest ' + escHtml(val(POWER.cheapest)), C.green)) +
+  return '<div class="card">' + head(ICON.price, 'Market price', '市場電價', tag('Cheapest ' + escHtml(val(POWER.cheapest)), C.green)) +
     '<div class="row"><div class="big">' + escHtml(val(POWER.now)) + '<span style="font-size:17px"> c/kWh</span></div><div class="grow soft" style="text-align:right;font-size:13px">Average today<br>' + escHtml(val(POWER.avg)) + ' c</div></div>' +
     priceBars(POWER.hourly, 'Today', new Date().getHours()) + priceBars(POWER.tomorrow, 'Tomorrow', -1) +
     '<div class="note"><span class="key" style="margin-left:0;background:' + C.navy + '"></span>now<span class="key" style="background:' + C.good + '"></span>cheap<span class="key" style="background:' + C.bad + '"></span>dear. Market price, before VAT and grid fees.</div></div>';

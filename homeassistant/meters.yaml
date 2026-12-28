@@ -29,4 +29,4 @@ command_line:
       command: "python3 /config/meters.py show"
       scan_interval: 3600
       value_template: "{{ value_json.count }}"
-      json_attributes: [electricity, night, gas, water, garden, costs]
+      json_attributes: [electricity, night, gas, water, garden, costs, rates]

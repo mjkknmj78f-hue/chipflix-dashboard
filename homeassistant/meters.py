@@ -48,6 +48,16 @@ def price_on(prices, day):
     return now
 
 
+def rates():
+    """The day and night electricity prices with their start dates, for the rate card."""
+    try:
+        with open(TARIFFS) as f:
+            prices = json.load(f)["prices"]
+        return {"day": prices["electricity"], "night": prices["night"]}
+    except (FileNotFoundError, ValueError, KeyError):
+        return {}
+
+
 def costs(data, today):
     """Cost since the first reading, and what a week and a month cost at today's prices."""
     try:
@@ -117,6 +127,7 @@ def main(args):
         data = load()
         out = {m: data[m][-60:] for m in METERS}
         out["costs"] = costs(data, datetime.date.today())
+        out["rates"] = rates()
         out["count"] = sum(len(data[m]) for m in METERS)
         print(json.dumps(out))
         return

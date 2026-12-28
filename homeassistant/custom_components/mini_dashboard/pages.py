@@ -204,25 +204,6 @@ def bins_card(states, now):
     return card("Bins", "倒垃圾", f'<table width="100%" border="0" cellspacing="3" cellpadding="6">{rows}</table><span class="cn">{note}</span>', tag(soon, BAD) if soon else "")
 
 
-def price_bars(states, eid, label, mark):
-    raw = val(states, eid)
-    if not raw:
-        return ""
-    prices = []
-    for p in raw.split(","):
-        try:
-            prices.append(float(p))
-        except ValueError:
-            prices.append(0.0)
-    if len(prices) < 12:  # tomorrow's prices are not published yet
-        return ""
-    ranked, top = sorted(prices), max(1.0, *prices)
-    cheap, dear = ranked[len(prices) // 4], ranked[len(prices) * 3 // 4]
-    heights = [(max(4, round(max(0, p) / top * 55)), NAVY if i == mark else GOOD if p <= cheap else BAD if p >= dear else "#fff") for i, p in enumerate(prices)]
-    hours = "".join(f'<td width="25%" class="cn">{h:02}:00</td>' for h in range(0, 24, 6))
-    return f'<br>{label}{bars(heights)}<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>{hours}</tr></table>'
-
-
 def is_day_rate(t):
     """Monday to Friday 7:00-23:00, an hour later in summer: the meter clock stays on winter time."""
     summer = 1 if t.dst() else 0
@@ -255,18 +236,6 @@ def rate_card(states, now):
     body += chart("Today", hours[:24], now.hour) + chart("Tomorrow", hours[24:48], -1)
     body += '<span class="cn">Dark is now, green is night and weekend, pink is day. With VAT. Not checked with our bill yet.</span>'
     return card("Day and night rate", "日夜電價", body, tag("Day rate now", BAD) if day else tag("Cheap now", GREEN))
-
-
-def price_card(states, now):
-    price = val(states, "sensor.power_price_now")
-    if price is None:
-        return ""
-    average = val(states, "sensor.power_price_average_today")
-    cheapest = val(states, "sensor.power_price_cheapest_hour_today")
-    body = f'<span class="big">{esc(price)}</span> c/kWh &nbsp; <span class="soft">Average today {esc(average or "?")} c</span>'
-    body += price_bars(states, "sensor.power_price_hourly_today", "Today", now.hour) + price_bars(states, "sensor.power_price_hourly_tomorrow", "Tomorrow", -1)
-    body += '<span class="cn">Dark is now, green is cheap, pink is dear. Market price, before VAT and grid fees.</span>'
-    return card("Market price", "市場電價", body, tag(f"Cheapest {cheapest}", GREEN) if cheapest else "")
 
 
 def rang_lately(states, now):
@@ -427,7 +396,7 @@ def dashboard(states, forecast, now):
         top += (f'<table width="100%" border="0" cellspacing="0" cellpadding="12" style="background:{BAD};border:2px solid {NAVY}"><tr><td align="center">'
                 f'<span class="big">Ding dong!</span> {cn("有人撳門鐘")} <a href="/mini/door"><b class="mid">Look outside</b></a></td></tr></table><br>')
     left = door_card(states, now) + hoover_card(states) + house_card(states)
-    right = bins_card(states, now) + rate_card(states, now) + price_card(states, now) + meters_card(states, now)
+    right = bins_card(states, now) + rate_card(states, now) + meters_card(states, now)
     return page("Home", f'{top}{weather_card(states, forecast, now)}<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>'
                 f'<td width="49%" valign="top">{left}</td><td width="2%">&nbsp;</td><td width="49%" valign="top">{right}</td></tr></table>{bank_card(states, now)}', refresh=True)
 

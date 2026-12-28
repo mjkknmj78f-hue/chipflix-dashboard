@@ -254,13 +254,6 @@ var SKIP = { zone:1, persistent_notification:1, update:1, automation:1, script:1
 // Weather + waste + grid entities — shown in dedicated sections, excluded from generic lists
 var WEATHER_EID = 'weather.forecast_home';
 var WASTE_EIDS  = ['sensor.next_collection','sensor.general_waste','sensor.packaging','sensor.glass'];
-var POWER = {
-  now:      'sensor.power_price_now',
-  avg:      'sensor.power_price_average_today',
-  cheapest: 'sensor.power_price_cheapest_hour_today',
-  hourly:   'sensor.power_price_hourly_today',
-  tomorrow: 'sensor.power_price_hourly_tomorrow'
-};
 // Left over from a previous home, or only meaningful on the device itself
 var HIDE = /^(device_tracker\.lawrences_ipad|sensor\.lawrences_ipad_|sensor\.(power_price|bms_|eon_next|22j0530076|meter_readings)|\w+\.(doorbell|robovac|hallway_eufy_omni_c20|eufy_omni_c20)_|vacuum\.hallway_eufy_omni_c20$|\w+\.home_(info|current_mode|alarm|security_mode)$)/;
 var DEDICATED_SKIP = {};
@@ -484,7 +477,6 @@ var ICON = {
   waste:   icon(C.lilac, LID + FACE),
   packaging: icon(C.gold, '<path d="M36 47 v-13 l14 -6 l14 6 v13 Z" fill="#FFFDF4" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + ln('M36 34 l14 5 l14 -5 M50 39 v8') + FACE),
   glass:   icon(C.green, '<path d="M45 48 v-9 q0 -4 2 -7 v-9 h6 v9 q2 3 2 7 v9 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2.4" stroke-linejoin="round"/>' + FACE),
-  price:   icon(C.gold, BOLT + FACE),
   meters:  icon(C.coral, ln('M36 48 a14 14 0 0 1 28 0 Z', ' fill="#FFFDF4"') + ln('M50 47 l6 -8') + FACE),
   bank:    icon(C.pink, ln('M34 34 h30 v12 h-30 Z M64 38 h4 v4 h-4', ' fill="#FFFDF4"') + ln('M40 37 v6 M46 37 v6 M52 37 v6') + FACE),
   electricity: icon(C.gold, BOLT + FACE),
@@ -567,7 +559,7 @@ function draw() {
   tick();
   drawWeather();
   put('s-bins', binsCard());
-  put('s-price', rateCard() + priceCard());
+  put('s-price', rateCard());
   put('s-door', doorCard());
   put('s-hoover', hooverCard());
   checkRing();
@@ -635,22 +627,6 @@ function binsCard() {
     '<div class="note">By the road before 7:00.' + (h.indexOf(' *<') > 0 ? ' * Expected date, 2027 calendar not out yet.' : '') + '</div></div>';
 }
 
-function priceBars(eid, label, markHour) {
-  var raw = val(eid);
-  if (raw === '—' || raw === '') return '';
-  var p = raw.split(','), n = [], max = 1, i;
-  for (i = 0; i < p.length; i++) { n.push(parseFloat(p[i]) || 0); if (n[i] > max) max = n[i]; }
-  var sorted = n.slice().sort(function(a, b) { return a - b; });
-  var cheap = sorted[Math.floor(n.length / 4)], dear = sorted[Math.floor(n.length * 3 / 4)];
-  var h = '<div style="font-size:13px;margin-top:11px">' + label + '</div><div class="bars">';
-  for (i = 0; i < n.length; i++) {
-    h += '<div style="height:' + Math.max(5, Math.round(Math.max(0, n[i]) / max * 60)) + 'px;background:' +
-      (i === markHour ? C.navy : n[i] <= cheap ? C.good : n[i] >= dear ? C.bad : '#fff') + '"></div>';
-  }
-  h += '</div><div class="hours">';
-  for (i = 0; i < 24; i += 6) h += '<div>' + two(i) + ':00</div>';
-  return h + '</div>';
-}
 /* Day and night rate. Day is Monday to Friday 7:00-23:00 in winter and 8:00-24:00 in summer,
    because the meter clock stays on winter time. Everything else is the night rate. */
 function isDayRate(d) {
@@ -685,13 +661,6 @@ function rateCard() {
     (day ? 'Cheap rate starts' : 'Day rate starts') + '<br>' + (next.getDay() === now.getDay() ? '' : DAYS[next.getDay()] + ' ') + two(next.getHours()) + ':00, ' + rateAt(next).toFixed(1) + ' c</div></div>' +
     rateBars(now, 'Today', top, now.getHours()) + rateBars(tomorrow, 'Tomorrow', top, -1) +
     '<div class="note"><span class="key" style="margin-left:0;background:' + C.navy + '"></span>now<span class="key" style="background:' + C.good + '"></span>night and weekend<span class="key" style="background:' + C.bad + '"></span>day. With VAT. Not checked with our bill yet.</div></div>';
-}
-function priceCard() {
-  if (val(POWER.now) === '—') return '';
-  return '<div class="card">' + head(ICON.price, 'Market price', '市場電價', tag('Cheapest ' + escHtml(val(POWER.cheapest)), C.green)) +
-    '<div class="row"><div class="big">' + escHtml(val(POWER.now)) + '<span style="font-size:17px"> c/kWh</span></div><div class="grow soft" style="text-align:right;font-size:13px">Average today<br>' + escHtml(val(POWER.avg)) + ' c</div></div>' +
-    priceBars(POWER.hourly, 'Today', new Date().getHours()) + priceBars(POWER.tomorrow, 'Tomorrow', -1) +
-    '<div class="note"><span class="key" style="margin-left:0;background:' + C.navy + '"></span>now<span class="key" style="background:' + C.good + '"></span>cheap<span class="key" style="background:' + C.bad + '"></span>dear. Market price, before VAT and grid fees.</div></div>';
 }
 
 /* ── Doorbell ── */

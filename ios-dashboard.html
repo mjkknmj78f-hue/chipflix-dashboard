@@ -488,6 +488,7 @@ var ICON = {
   meters:  icon(C.coral, ln('M36 48 a14 14 0 0 1 28 0 Z', ' fill="#FFFDF4"') + ln('M50 47 l6 -8') + FACE),
   bank:    icon(C.pink, ln('M34 34 h30 v12 h-30 Z M64 38 h4 v4 h-4', ' fill="#FFFDF4"') + ln('M40 37 v6 M46 37 v6 M52 37 v6') + FACE),
   electricity: icon(C.gold, BOLT + FACE),
+  night:   icon(C.lilac, ln('M54 25 a10 10 0 1 0 8 15 a9 9 0 0 1 -8 -15 Z', ' fill="#FFDD8C"') + FACE),
   gas:     icon(C.coral, FLAME + FACE),
   water:   icon(C.sky, DROP + FACE),
   garden:  icon(C.green, SPROUT + FACE),
@@ -766,7 +767,8 @@ function callHoover(button, domain, service, eid) {
 /* ── Meters: weekly readings typed in by hand ── */
 var METER_EID = 'sensor.meter_readings';
 var METERS = {
-  electricity: { en:'Electricity', cn:'電', unit:'kWh', tint:C.gold },
+  electricity: { en:'Electricity day', cn:'日電', unit:'kWh', tint:C.gold },
+  night:       { en:'Electricity night', cn:'夜電', unit:'kWh', tint:C.lilac },
   gas:         { en:'Gas', cn:'煤氣', unit:'m³', tint:C.coral },
   water:       { en:'House water', cn:'屋企水', unit:'m³', tint:C.sky },
   garden:      { en:'Garden water', cn:'花園水', unit:'m³', tint:C.green }
@@ -775,6 +777,8 @@ function readings(m) {
   var e = states[METER_EID];
   return (e && e.attributes && e.attributes[m]) || [];
 }
+function meterCosts() { var e = states[METER_EID]; return (e && e.attributes && e.attributes.costs) || {}; }
+function euro(n) { return '€' + (n >= 100 ? Math.round(n) : n.toFixed(2)); }
 function dayNumber(iso) { var p = iso.split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / 86400000); }
 function todayNumber() { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
 function shortDate(iso) { var p = iso.split('-'); return +p[2] + ' ' + MONTHS[p[1] - 1].slice(0, 3); }
@@ -824,7 +828,7 @@ function showDueMeters() {
 
 function metersCard() {
   if (!states[METER_EID]) return '';
-  var h = '', due = 0;
+  var h = '', due = 0, cost = meterCosts();
   for (var m in METERS) {
     var t = METERS[m], rows = readings(m), use = weeklyUse(rows), last = rows[rows.length - 1];
     var left = daysLeft(m), late = left === null || left <= 0;
@@ -833,7 +837,7 @@ function metersCard() {
       tag(!last ? 'Start' : late ? 'Read me!' : left === 1 ? '1 day' : left + ' days', late ? C.bad : C.green) + '</div>';
     if (use.length) {
       var now = use[use.length - 1], before = use.length > 1 ? use[use.length - 2] : null, shown = use.slice(-8), max = 0.001, i;
-      h += '<div class="use">' + nice(now) + ' <span style="font-size:15px">' + t.unit + ' a week</span></div><div class="soft" style="font-size:13px">';
+      h += '<div class="use">' + nice(now) + ' <span style="font-size:15px">' + t.unit + ' a week' + (cost[m] ? ', about ' + euro(cost[m].week) : '') + '</span></div><div class="soft" style="font-size:13px">';
       h += before ? (now > before * 1.05 ? 'Up from ' : now < before * 0.95 ? 'Down from ' : 'Same as ') + nice(before) : 'First week measured';
       h += '</div><div class="bars">';
       for (i = 0; i < shown.length; i++) if (shown[i] > max) max = shown[i];
@@ -845,6 +849,9 @@ function metersCard() {
     }
     h += '<div class="soft" style="font-size:12px;margin-top:6px">' + (last ? 'Meter ' + last[1] + ', ' + shortDate(last[0]) : '&nbsp;') + '</div>' + (last ? '<div style="font-size:13px;margin-top:3px">' + dueText(left) + '</div>' : '') + '</div>';
   }
+  if (cost.all) h += '<div class="tile meter" style="background:' + C.green + ';cursor:default"><div class="row">' + ICON.meters + '<div class="grow">All bills<br><span class="cn">全部</span></div></div>' +
+    '<div class="use">' + euro(cost.all.month) + ' <span style="font-size:15px">a month at this rate</span></div>' +
+    '<div class="soft" style="font-size:13px;margin-top:6px">' + euro(cost.all.total) + ' since ' + shortDate(cost.all.since) + ', monthly fees included. Estimate from readings.</div></div>';
   return '<div class="card">' + head(ICON.meters, 'Our meters', '錶數', due ? '' : tag('All read ♥', C.green)) + '<div class="tiles">' + h + '</div></div>';
 }
 

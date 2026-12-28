@@ -69,11 +69,13 @@ var BOLT = '<path d="M53 27 l-10 13 h7 l-3 10 l11 -14 h-7 Z" fill="#FFDD8C" stro
 var FLAME = '<path d="M50 24 c8 8 11 13 9 19 c-2 6 -16 6 -18 0 c-1 -5 3 -7 4 -11 c3 2 4 3 4 5 c2 -4 2 -8 1 -13 Z" fill="#FF9DB0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var DROP = '<path d="M50 25 c7 9 10 13 9 18 c-2 7 -16 7 -18 0 c-1 -5 2 -9 9 -18 Z" fill="#B7D8F5" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var SPROUT = ln('M50 46 v-14') + '<path d="M50 34 q-2 -11 -15 -10 q1 12 15 10 Z M50 31 q2 -11 15 -10 q-1 12 -15 10 Z" fill="#8FD3A0" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
+var MOON = '<path d="M54 25 a10 10 0 1 0 8 15 a9 9 0 0 1 -8 -15 Z" fill="#FFDD8C" stroke="#2E2A50" stroke-width="2" stroke-linejoin="round"/>';
 var METERS = {
   gas: { en: 'Gas', cn: '煤氣', unit: 'm³', wheels: 3, pic: icon('#FFC6C1', FLAME + FACE) },
   water: { en: 'House water', cn: '屋企水', unit: 'm³', wheels: 3, pic: icon('#B7D8F5', DROP + FACE) },
   garden: { en: 'Garden water', cn: '花園水', unit: 'm³', wheels: 3, pic: icon('#BFE3C6', SPROUT + FACE) },
-  electricity: { en: 'Electricity', cn: '電', unit: 'kWh', wheels: 0, pic: icon('#FFDD8C', BOLT + FACE) }
+  electricity: { en: 'Electricity day', cn: '日電', unit: 'kWh', wheels: 0, pic: icon('#FFDD8C', BOLT + FACE) },
+  night: { en: 'Electricity night', cn: '夜電', unit: 'kWh', wheels: 0, pic: icon('#D2C4F2', MOON + FACE) }
 };
 var $ = function(id) { return document.getElementById(id); };
 var CLIENT = location.origin + '/', KEY = 'phone_meters_refresh', access = null, rows = {}, meter = null, sure = null;
@@ -82,7 +84,7 @@ function show(id) { ['login', 'list', 'one'].forEach(function(x) { $(x).hidden =
 function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayNo(iso) { return Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5); }
 
-// All three house meters have 5 whole digits and 3 decimals. A scan often loses the comma,
+// The gas and water meters have 5 whole digits and 3 decimals. A scan often loses the comma,
 // so 8 digits in a row means the last 3 are decimals.
 function parse(text, wheels) {
   var t = text.trim().replace(/[oOQ]/g, '0').replace(/m[³3]?.*$/i, '').replace(/\s+/g, '');
@@ -130,6 +132,8 @@ function draw() {
     var when = !last ? 'No reading yet' : left <= 0 ? 'Read me today' : left === 7 ? 'Done today ♥' : 'Next in ' + left + (left === 1 ? ' day' : ' days');
     return '<button class="card meter" onclick="openMeter(\'' + m + '\')"' + (last && left <= 0 ? ' style="background:#FFDD8C"' : '') + '>' + METERS[m].pic + '<span><span style="font-size:20px">' + METERS[m].en + ' <span class="cn">' + METERS[m].cn + '</span></span><br><span class="soft">' + when + (last ? ', last ' + Number(last[1]) : '') + '</span></span></button>';
   }).join('');
+  var all = (rows.costs || {}).all;
+  if (all) $('list').innerHTML += '<div class="card">About €' + Math.round(all.month) + ' a month at this rate<br><span class="soft">€' + Math.round(all.total) + ' since ' + all.since + ', monthly fees included</span></div>';
 }
 function openMeter(m) {
   meter = m; sure = null;

@@ -15,7 +15,8 @@ RING = "event.doorbell_doorbell"
 DETECTED = "event.doorbell_detection"
 METER_SENSOR = "sensor.meter_readings"
 METERS = {
-    "electricity": ("Electricity", "電", "kWh", "#FFDD8C"),
+    "electricity": ("Electricity day", "日電", "kWh", "#FFDD8C"),
+    "night": ("Electricity night", "夜電", "kWh", "#D2C4F2"),
     "gas": ("Gas", "煤氣", "m³", "#FFC6C1"),
     "water": ("House water", "屋企水", "m³", "#B7D8F5"),
     "garden": ("Garden water", "花園水", "m³", "#BFE3C6"),
@@ -62,6 +63,10 @@ def is_on(states, eid):
 
 def nice(n):
     return f"{n:.0f}" if n >= 100 else f"{n:.1f}".removesuffix(".0")
+
+
+def euro(n):
+    return "&#8364;" + (f"{n:.0f}" if n >= 100 else f"{n:.2f}")
 
 
 def number(text):
@@ -290,6 +295,7 @@ def meters_card(states, now):
     if METER_SENSOR not in states:
         return ""
     rows, due = "", 0
+    cost = states[METER_SENSOR].attributes.get("costs") or {}
     for m, (name, chinese, unit, tint) in METERS.items():
         got = readings(states, m)
         left = READ_EVERY - (now.date() - got[-1][0]).days if got else None
@@ -300,7 +306,7 @@ def meters_card(states, now):
         if use:
             shown = use[-8:]
             top = max(0.001, *shown)
-            how = f'<b>{nice(use[-1])}</b> {esc(unit)} a week' + bars([(max(3, round(u / top * 24)), tint) for u in shown], str(len(shown) * 14))
+            how = f'<b>{nice(use[-1])}</b> {esc(unit)} a week' + (f', about {euro(cost[m]["week"])}' if m in cost else '') + bars([(max(3, round(u / top * 24)), tint) for u in shown], str(len(shown) * 14))
         else:
             how = '<span class="soft">Next reading shows your use</span>' if got else '<span class="soft">No reading yet</span>'
         if not got:
@@ -312,6 +318,10 @@ def meters_card(states, now):
         last = f'{got[-1][1]:g}, {got[-1][0].day} {got[-1][0]:%b}' if got else "&nbsp;"
         rows += (f'<tr style="background:{GOLD if late else "#fff"}"><td class="box">{name} {cn(chinese)}</td><td class="box">{how}</td><td class="box">{last}</td>'
                  f'<td class="box" align="right">{next_one}<br><a href="/mini/meter?m={m}">Add reading</a></td></tr>')
+    if "all" in cost:
+        since = datetime.date.fromisoformat(cost["all"]["since"])
+        rows += (f'<tr style="background:{GREEN}"><td class="box" colspan="4"><b>{euro(cost["all"]["month"])}</b> a month at this rate, '
+                 f'{euro(cost["all"]["total"])} since {since.day} {since:%b}. Monthly fees included, estimate from readings.</td></tr>')
     return card("Our meters", "錶數", f'<table width="100%" border="0" cellspacing="3" cellpadding="5">{rows}</table>', "" if due else tag("All read", GREEN))
 
 
